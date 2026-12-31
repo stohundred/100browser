@@ -1,0 +1,21 @@
+pkgbase = 100browser
+	pkgdesc = Customizable Chromium-based web browser with profile isolation and ad blocking
+	pkgver = 1.4.0
+	pkgrel = 1
+	url = https://github.com/stohundred/100browser
+	arch = any
+	license = ISC
+	license = OFL-1.1
+	license = MPL-2.0
+	license = MIT
+	license = CC-BY-SA-3.0
+	makedepends = npm
+	depends = electron45>=45.8.3
+	depends = xdg-utils
+	options = !debug
+	source = 100browser-1.4.0.tar.gz::https://github.com/stohundred/100browser/archive/9bfcc96ceb3f10b379f15d25c1916ec26a63e501.tar.gz
+	source = 100browser.sh
+	sha256sums = f1fda477a30cc487ee23b0821be7003655975bad13b98307c16a60ec4e80a3c2
+	sha256sums = bb79a7e654c5fa95f5501f54006c81bb5a7dd40351519c7430c42bac933691ef
+
+pkgname = 100browser

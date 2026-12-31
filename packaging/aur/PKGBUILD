@@ -1,0 +1,66 @@
+# Maintainer: stohundred
+# SPDX-License-Identifier: 0BSD
+pkgname=100browser
+pkgver=1.4.0
+pkgrel=1
+pkgdesc='Customizable Chromium-based web browser with profile isolation and ad blocking'
+arch=('any')
+url='https://github.com/stohundred/100browser'
+license=('ISC' 'OFL-1.1' 'MPL-2.0' 'MIT' 'CC-BY-SA-3.0')
+# electron45-bin in AUR currently provides electron45=45.8.3; future
+# repository electron45 providers can satisfy this without bundling a runtime.
+depends=('electron45>=45.8.3' 'xdg-utils')
+makedepends=('npm')
+options=('!debug')
+_commit='9bfcc96ceb3f10b379f15d25c1916ec26a63e501'
+source=("$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz"
+        '100browser.sh')
+sha256sums=('f1fda477a30cc487ee23b0821be7003655975bad13b98307c16a60ec4e80a3c2'
+            'bb79a7e654c5fa95f5501f54006c81bb5a7dd40351519c7430c42bac933691ef')
+
+prepare() {
+  cd "$pkgname-$_commit"
+  # Install only lockfile-pinned pure-JS runtime dependencies. In particular,
+  # omit Electron's devDependency and never run transitive lifecycle scripts.
+  mkdir -p "$srcdir/npm-home" "$srcdir/npm-cache"
+  HOME="$srcdir/npm-home" XDG_CACHE_HOME="$srcdir/npm-cache" \
+    npm_config_cache="$srcdir/npm-cache" npm_config_userconfig="$srcdir/npm-home/.npmrc" \
+    npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+}
+
+check() {
+  cd "$pkgname-$_commit"
+  HOME="$srcdir/npm-home" XDG_CACHE_HOME="$srcdir/npm-cache" \
+    node --test tests/*.test.js
+}
+
+package() {
+  cd "$pkgname-$_commit"
+  local _appdir="$pkgdir/usr/share/$pkgname"
+  local _licensedir="$pkgdir/usr/share/licenses/$pkgname"
+  local _docdir="$pkgdir/usr/share/doc/$pkgname"
+  install -d "$_appdir"
+  # Only runtime files. No prompt.txt, development preview, old generated
+  # adblock-list, tests, build tooling, profile data, or bundled Electron.
+  local f
+  for f in *.js *.css *.html package.json package-lock.json; do
+    case "$f" in adblock-list.js|preview.html) continue ;; esac
+    install -Dm644 "$f" "$_appdir/$f"
+  done
+  cp -a assets filters node_modules "$_appdir/"
+  install -Dm755 "$srcdir/100browser.sh" "$pkgdir/usr/bin/$pkgname"
+  install -Dm644 packaging/100browser.desktop "$pkgdir/usr/share/applications/$pkgname.desktop"
+  sed -i 's/^Exec=.*/Exec=100browser %U/' "$pkgdir/usr/share/applications/$pkgname.desktop"
+  install -Dm644 assets/100browser.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
+  install -Dm644 assets/100browser.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/$pkgname.png"
+  install -Dm644 README.md "$_docdir/README.md"
+  for f in RELEASE-*.md; do install -Dm644 "$f" "$_docdir/$f"; done
+  install -Dm644 LICENSE "$_licensedir/LICENSE"
+  install -Dm644 assets/fonts/Inter-OFL.txt "$_licensedir/Inter-OFL.txt"
+  install -Dm644 assets/fonts/Font-Awesome-Free-LICENSE.txt "$_licensedir/Font-Awesome-Free-LICENSE.txt"
+  install -Dm644 filters/NOTICE.txt "$_licensedir/filter-NOTICE.txt"
+  # Preserve original copyright notices for every shipped npm dependency.
+  while IFS= read -r -d '' f; do
+    install -Dm644 "$f" "$_licensedir/$f"
+  done < <(find node_modules -type f \( -iname 'LICENSE' -o -iname 'LICENSE.*' -o -iname 'COPYING' \) -print0)
+}

@@ -17,7 +17,16 @@ A customizable web browser for Linux, powered by Electron and Chromium. Make the
 
 ### Arch Linux (AUR)
 
-An AUR package is being prepared. Until it is published, use the source instructions below.
+AUR registration is currently closed, so **100browser is not yet available in the AUR**. A tested Arch package recipe is included in [packaging/aur](packaging/aur/README.md). You can build and install it manually:
+
+```bash
+yay -S electron45-bin
+git clone https://github.com/stohundred/100browser.git
+cd 100browser/packaging/aur
+makepkg -si
+```
+
+The Electron package provides the shared runtime; npm is only required to build 100browser.
 
 ### Build from source
 
