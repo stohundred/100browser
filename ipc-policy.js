@@ -15,7 +15,7 @@ const rules = {
   searchEngine:oneOf([...Object.keys(browserSearch.ENGINES),'custom']), customSearchUrl:v=>v===''||!!browserSearch.template(v), uiScale:number(.7,1.5),
   language:oneOf(['ru','en','es']), userName:text(24), showClock:boolean,clock24h:boolean,showGreeting:boolean,
   showQuickLinks:boolean,newtabLayout:oneOf(['centered','compact','left']),quickLinkStyle:oneOf(['pills','tiles']), animatedBg:boolean,reduceMotion:boolean,bgStyle:oneOf(['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons']),cornerRadius:number(4,20),
-  adblockEnabled:boolean,adblockAutoUpdate:boolean,websiteDarkMode:boolean,
+  adblockEnabled:boolean,adblockAutoUpdate:boolean,addressSuggestions:boolean,websiteDarkMode:boolean,
   websiteThemeMode:require('./website-dark').validMode,
   websiteThemeOverrides:require('./website-dark').validOverrides,
   websiteDarkExceptions:v=>Array.isArray(v)&&v.length<=1000&&v.every(h=>typeof h==='string'&&h===host('https://'+h)&&h.length<=253&&!h.includes('*')),

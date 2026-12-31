@@ -4,6 +4,7 @@ const { app } = require('electron');
 const { webUrl } = require('./navigation');
 const tabState = require('./tab-state');
 const browserSearch=require('./search');
+const browserTools=require('./browsing-tools');
 const themeMode=require('./website-dark');
 
 const FILE = path.join(app.getPath('userData'), 'store.json');
@@ -29,7 +30,8 @@ function defaultProfileData() {
       garland: false,
       fontWeight: 'bold',      // 'bold' | 'normal'
       searchEngine: 'google',  // 'google' | 'duckduckgo' | 'bing' | 'custom'
-      customSearchUrl: '',     // шаблон с %s, используется когда searchEngine === 'custom'
+      customSearchUrl: '',
+      addressSuggestions:true,     // шаблон с %s, используется когда searchEngine === 'custom'
       uiScale: 1,              // масштаб всего браузера, 0.7–1.5
       language: 'ru',          // язык интерфейса: 'ru' | 'en' | 'es'
 
@@ -56,6 +58,7 @@ function defaultProfileData() {
       cornerRadius: 12         // радиус скруглений, px (4–20)
     },
     history: [],   // { url, title, ts }
+    siteZooms:[],
     downloads: [], // { id, filename, path, url, receivedBytes, totalBytes, state, ts }
     bookmarks: [], // { id, url, title, ts }
     recentlyClosed: [],
@@ -72,6 +75,7 @@ function mergeProfileData(raw) {
   return {
     settings: themeMode.migrate({ ...d.settings, ...(raw.settings || {}), ...browserSearch.normalize(raw.settings) },raw.settings||{}),
     history: Array.isArray(raw.history) ? raw.history : [],
+    siteZooms:browserTools.normalizeZooms(raw.siteZooms),
     downloads: Array.isArray(raw.downloads) ? raw.downloads.map(d=>d&&['progressing','paused'].includes(d.state)?{...d,state:'interrupted'}:d).filter(Boolean) : [],
     bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
     recentlyClosed: tabState.recentList(raw.recentlyClosed),

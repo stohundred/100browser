@@ -310,7 +310,7 @@
   <aside class="settings-side">
     <div class="settings-brand"><img src="assets/100browser.svg" alt=""><div><strong>100 Browser</strong><span data-i18n="settings.title">Настройки</span></div></div>
     <nav class="settings-nav" aria-label="Settings">
-      <button data-group="appearance" class="selected"><span data-icon="palette"></span><span data-i18n="settings.appearance"></span></button>
+      <button data-group="appearance" class="selected"><span class="fa-palette" aria-hidden="true">&#xf53f;</span><span data-i18n="settings.appearance"></span></button>
       <button data-group="newtab"><span data-icon="layout"></span><span data-i18n="settings.newtabSection"></span></button>
       <button data-group="profiles"><span data-icon="profile"></span><span data-i18n="settings.profiles"></span></button>
       <button data-group="navigation"><span data-icon="search"></span><span data-i18n="settings.navigation"></span></button>
@@ -482,6 +482,8 @@
 
   <div class="section" data-section="navigation">
     <h2 data-i18n="settings.search">Поиск</h2>
+    <div class="switch-row"><div><div class="sr-label" data-i18n="address.enable"></div><div class="desc" data-i18n="address.desc"></div></div><button class="switch" type="button" data-key="addressSuggestions" role="switch" aria-label="Local address suggestions"></button></div>
+
 
     <label class="option">
       <input type="radio" name="searchEngine" value="google">
@@ -517,6 +519,11 @@
         <div class="desc" id="searchPreview"></div>
       </div>
     </label>
+  </div>
+
+  <div class="section" data-section="navigation">
+    <h2 data-i18n="zoom.title"></h2>
+    <div class="inline-field"><div class="desc" data-i18n="zoom.desc"></div><button type="button" class="btn" id="clearPageZoomsBtn" data-i18n="zoom.clear"></button></div>
   </div>
 
   <div class="section" data-section="privacy">

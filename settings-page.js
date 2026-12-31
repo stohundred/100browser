@@ -603,6 +603,8 @@ const radios = document.querySelectorAll('input[name="startup"]');
   customSearchUrl.addEventListener('change', saveSearch);
   customSearchUrl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveSearch();}});
 
+  document.getElementById('clearPageZoomsBtn').addEventListener('click',async()=>{if(!confirm(T('zoom.confirmClear')))return;await window.kbrowser.clearPageZooms();flashSaved();});
+
   document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
     if(!confirm(T('settings.confirmClear')))return;
     await window.kbrowser.clearHistory();

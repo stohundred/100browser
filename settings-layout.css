@@ -136,3 +136,9 @@ html[data-appearance="winter"] .settings-page .section{padding:24px 26px;backgro
 .filter-status-box #filterChecked{flex-basis:100%;font-size:11px}
 .filter-failed{color:#f08a6d!important}
 #searchPreview{font-size:11px;overflow-wrap:anywhere}
+
+/* The Appearance icon is the licensed unmodified Font Awesome 6 palette
+   glyph, not a custom traced SVG. See assets/fonts/Font-Awesome-Free-LICENSE.txt. */
+@font-face{font-family:"100Browser Font Awesome";src:url('assets/fonts/fa-solid-900.ttf') format('truetype');font-style:normal;font-weight:900;font-display:swap}
+.settings-nav button>.fa-palette{font:900 15px/1 "100Browser Font Awesome";width:20px;height:20px}
+.settings-nav button.selected>.fa-palette{color:var(--accent)}

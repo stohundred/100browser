@@ -1,7 +1,7 @@
 {
   "name": "100browser",
   "productName": "100 Browser",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "100 Browser: Chromium, customizable chrome, privacy and ad blocking",
   "main": "main.js",
   "scripts": {

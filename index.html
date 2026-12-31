@@ -5,10 +5,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>100 Browser</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="browsing-chrome.css">
 <script src="themes.js"></script>
 <script src="i18n.js"></script>
 <script src="icons.js"></script>
 <script src="search.js"></script>
+<script src="browsing-chrome.js"></script>
 </head>
 <body>
 
@@ -32,7 +34,8 @@
 
       <div class="urlwrap" id="urlwrap">
         <span class="urlicon" id="urlicon" data-icon="lock"></span>
-        <input id="urlbar" class="urlbar" spellcheck="false" placeholder="Поиск или адрес сайта" data-i18n-ph="chrome.urlPlaceholder" />
+        <input id="urlbar" class="urlbar" role="combobox" aria-autocomplete="list" aria-controls="addressResults" aria-expanded="false" autocomplete="off" spellcheck="false" placeholder="Поиск или адрес сайта" data-i18n-ph="chrome.urlPlaceholder" />
+        <button type="button" id="pageZoomBtn" class="zoom-badge" hidden aria-expanded="false" aria-controls="zoomPanel">100%</button>
         <button class="starbtn" id="starBtn" title="В закладки" data-i18n-title="chrome.star" data-icon="star"></button>
       </div>
 
@@ -73,6 +76,27 @@
   </div>
 
   <div class="tab-popup" id="tabPopup" hidden></div>
+  <div class="browse-popover" id="addressPanel" hidden>
+    <div class="address-heading" data-i18n="address.local">Локальные подсказки</div>
+    <div id="addressResults" role="listbox" aria-label="Address suggestions"></div>
+  </div>
+  <div class="browse-popover" id="findPanel" role="search" hidden>
+    <span class="browse-icon" data-icon="search"></span>
+    <input id="findInput" type="search" autocomplete="off" spellcheck="false" maxlength="512" data-i18n-ph="find.placeholder" placeholder="Найти на странице">
+    <span id="findCount" aria-live="polite">0/0</span>
+    <button type="button" id="findPrev" class="browse-btn" data-icon="chevron" data-i18n-title="find.prev" disabled></button>
+    <button type="button" id="findNext" class="browse-btn" data-icon="chevron" data-i18n-title="find.next" disabled></button>
+    <button type="button" id="findClose" class="browse-btn" data-icon="close" data-i18n-title="find.close"></button>
+  </div>
+  <div class="browse-popover" id="zoomPanel" hidden>
+    <div class="zoom-heading" data-i18n="zoom.title">Масштаб сайта</div><div id="zoomHost"></div>
+    <div class="zoom-controls">
+      <button type="button" class="browse-btn" id="zoomOut" data-icon="winMin" data-i18n-title="zoom.out"></button>
+      <span id="zoomValue">100%</span>
+      <button type="button" class="browse-btn" id="zoomIn" data-icon="plus" data-i18n-title="zoom.in"></button>
+    </div>
+    <button type="button" id="zoomReset" class="browse-reset" data-i18n="zoom.reset">Сбросить</button>
+  </div>
   <script src="renderer.js"></script>
 </body>
 </html>

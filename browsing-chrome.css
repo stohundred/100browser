@@ -1,0 +1,46 @@
+/* Chrome-only, opaque panels. Never mount into a webview or wallpaper scene. */
+.browse-popover{position:fixed;z-index:3010;background:color-mix(in srgb,var(--bg-1) 96%,var(--accent) 4%);color:var(--text);border:1px solid var(--border-strong);border-radius:var(--radius);box-shadow:0 10px 25px #0005;font-family:Inter,system-ui,sans-serif;font-weight:500;-webkit-app-region:no-drag;isolation:isolate;contain:paint}
+.browse-popover[hidden],.zoom-badge[hidden]{display:none!important}
+.browse-popover:not([hidden]){animation:browse-pop .13s cubic-bezier(.2,.85,.3,1) both}
+@keyframes browse-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.browse-popover button,.zoom-badge,.browse-popover input{font-family:inherit;font-weight:inherit;color:inherit}
+.browse-popover button:focus-visible,.zoom-badge:focus-visible,.browse-popover input:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.browse-popover svg,.browse-icon svg{width:16px;height:16px;display:block}
+#addressPanel{padding:5px;min-width:260px;max-width:calc(100vw - 16px);max-height:calc(100vh - 105px);overflow:auto}
+.address-heading{padding:6px 9px 5px;color:var(--text-muted);font-size:10px;letter-spacing:.07em;text-transform:uppercase}
+.address-row{display:grid;grid-template-columns:22px minmax(0,1fr) max-content;align-items:center;text-align:left;gap:9px;padding:7px 10px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;width:100%;min-height:41px;cursor:pointer}
+.address-row:hover,.address-row.selected{background:var(--glass-strong);border-color:var(--border)}
+.address-row .menu-icon{color:var(--accent);display:flex;justify-content:center}
+.address-details{display:flex;flex-direction:column;min-width:0;gap:3px}
+.address-title,.address-url{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.address-title{font-size:12.5px;line-height:1.3}
+.address-url{color:var(--text-muted);font-size:10.5px;line-height:1.2;direction:ltr;text-align:left}
+.address-kind{font-size:10px;color:var(--text-muted)}
+@media(max-width:760px){.address-kind{display:none}.address-row{grid-template-columns:20px minmax(0,1fr)}}
+#findPanel{display:flex;align-items:center;padding:6px;gap:6px;width:min(380px,calc(100vw - 16px));min-height:42px}
+#findPanel .browse-icon{padding:0 5px;color:var(--text-muted)}
+#findInput{flex:1;min-width:0;background:var(--glass);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 8px;outline:none;font-size:12px}
+#findInput::-webkit-search-cancel-button{display:none}
+#findCount{min-width:42px;max-width:77px;text-align:center;font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#findCount.no-matches{color:#f08a6d}
+.browse-btn{width:27px;height:29px;display:grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);cursor:pointer;flex:none}
+.browse-btn:hover:not(:disabled){background:var(--glass-strong);border-color:var(--border)}
+.browse-btn:disabled{opacity:.35;cursor:default}
+#findPrev svg{transform:rotate(180deg)}
+.zoom-badge{border:1px solid transparent;background:transparent;border-radius:var(--radius-sm);color:var(--text-muted);font-size:11px;min-width:37px;flex:none;padding:4px 4px;cursor:pointer;font-variant-numeric:tabular-nums}
+.zoom-badge:hover,.zoom-badge[aria-expanded=true],.zoom-badge.changed{background:var(--glass);border-color:var(--border);color:var(--accent)}
+#zoomPanel{width:206px;padding:12px}
+.zoom-heading{font-size:12.5px;color:var(--text);font-weight:600}
+#zoomHost{font-size:10.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--text-muted);margin-top:5px}
+.zoom-controls{display:grid;grid-template-columns:34px 1fr 34px;align-items:center;gap:5px;margin:13px 0}
+.zoom-controls .browse-btn{width:34px;height:34px;background:var(--glass);border-color:var(--border)}
+#zoomValue{text-align:center;font-variant-numeric:tabular-nums;font-size:18px;color:var(--accent)}
+.browse-reset{width:100%;padding:7px;border-radius:var(--radius-sm);background:var(--glass);border:1px solid var(--border);font-size:11px;cursor:pointer}
+.browse-reset:hover:not(:disabled){background:var(--glass-strong)}
+.browse-reset:disabled{opacity:.35;cursor:default}
+html[data-appearance=minimal] .browse-popover{border-radius:5px}
+html[data-appearance=minimal] .address-row{min-height:35px;padding:5px 8px}
+html[data-appearance=retro] :is(.browse-popover,.browse-btn,.browse-reset,.address-row,.zoom-badge,#findInput){border-radius:1px}
+html[data-appearance=winter] :is(.browse-popover,#findInput,.browse-btn,.browse-reset,.zoom-badge){border-radius:15px}
+
+.chrome .urlwrap,.chrome .urlbar{min-width:0}

@@ -131,9 +131,15 @@
         if(x>490&&x<1080&&i%2===0)continue;
         trees+=path(`M${n(x)} ${n(y-h)} l${n(w*.53)} ${n(h*.39)} h${n(-w*.23)} l${n(w*.37)} ${n(h*.36)} h${n(-w*.22)} l${n(w*.30)} ${n(h*.25)} H${n(x-w*.75)} l${n(w*.30)} ${n(-h*.25)} h${n(-w*.22)} l${n(w*.37)} ${n(-h*.36)} h${n(-w*.23)}Z`,BG1,.88);
       }
-      const mist=haze('mist',snow,.23)+linear('bank',0,0,0,100,stop(0,snow,.08)+stop(60,BG1,.68)+stop(100,BG));
+      const mist=haze('mist',snow,.35)+haze('mist2',blue,.40)
+        +linear('wind',0,0,100,0,stop(0,snow,0)+stop(30,snow,.14)+stop(67,blue,.23)+stop(100,blue,0))
+        +linear('bank',0,0,0,100,stop(0,snow,.08)+stop(60,BG1,.68)+stop(100,BG));
       const bank=path('M-100 788 C190 694 325 800 600 754 S1030 714 1260 770 S1550 749 1700 742 V950 H-100Z',use('bank'))+trees;
-      return [svgLayer(d,skyline),svgLayer(mist,ellipse(780,735,1200,140,use('mist')),'bg-winter-mist'),svgLayer(mist,bank)];
+      // Mist crosses the actual mountain faces above the foreground bank.
+      // No snowfall is added here; the user's independent snowfall toggle remains authoritative.
+      const wind=ellipse(340,565,660,128,use('mist'))+ellipse(1215,630,790,113,use('mist2'))
+        +path('M-180 570 C200 470 400 640 760 565 S1400 502 1780 610 C1400 549 1100 613 760 620 S200 523 -180 610Z',use('wind'));
+      return [svgLayer(d,skyline),svgLayer(mist,wind,'bg-winter-mist'),svgLayer(mist,bank)];
     },
     starfield(){
       const d=haze('nebula',B,.19)+haze('nebula2',A,.18)+haze('heart','color-mix(in srgb,var(--accent) 45%,#a5c1ff)',.21);
@@ -149,8 +155,10 @@
         near+=star(x,y,rr,c,.72)+star(x,y,rr*4,c,.05);
         if(i%3===0)crosses+=line(`M${n(x-rr*4)} ${n(y)} H${n(x+rr*4)} M${n(x)} ${n(y-rr*4)} V${n(y+rr*4)}`,c,.8,.40);
       }
-      return [svgLayer(d,full(BG)+ellipse(980,360,1000,230,use('nebula'))+ellipse(370,560,640,410,use('nebula2'))+ellipse(1310,220,470,440,use('heart'))),
-        svgLayer('',fine,'bg-stars-drift'),svgLayer('',near+crosses,'bg-stars-glimmer')];
+      // The faint galactic cloud follows the far star field; the nearer
+      // brighter constellation moves independently. Visible parallax even in Mono.
+      return [svgLayer('',full(BG)),svgLayer(d,ellipse(980,360,1000,230,use('nebula'))+ellipse(370,560,640,410,use('nebula2'))+ellipse(1310,220,470,440,use('heart'))+fine,'bg-stars-drift'),
+        svgLayer('',near+crosses,'bg-stars-glimmer')];
     },
     liquid(){
       const d=linear('foil',0,0,100,100,stop(0,B,.12)+stop(28,B,.42)+stop(48,BG1,.81)+stop(72,A,.28)+stop(100,A,.04))
@@ -168,9 +176,11 @@
       const c='color-mix(in srgb,var(--accent-2) 70%,#ffad8f)';
       const d=linear('sky',0,0,0,100,stop(0,BG)+stop(40,BG1)+stop(67,c,.32)+stop(100,BG))
         +haze('flare',A,.40)+haze('warm',c,.45)+radial('sun',stop(0,TEXT,.96)+stop(82,c,.82)+stop(100,A,.6));
-      const sky=full(use('sky'))+ellipse(1120,515,820,315,use('warm'))+ellipse(1150,519,470,275,use('flare'));
+      const sky=full(use('sky'))+ellipse(1120,515,820,315,use('warm'));
       let bands='';for(let i=0;i<7;i++)bands+=line(`M${700-i*35} ${n(557+i*19)} H${1580+i*35}`,c,.7,i===0?.22:.06);
-      const sun=ellipse(1150,523,90,90,use('sun'))+bands;
+      // The nearby luminous atmosphere follows the sun, while the distant sky
+      // and mountains stay fixed. Not merely moving a tiny disk.
+      const sun=ellipse(1150,523,470,275,use('flare'))+ellipse(1150,523,90,90,use('sun'))+bands;
       const m=linear('ridge',0,0,0,100,stop(0,BG1,.82)+stop(100,BG));
       const ridges=path('M-200 675 L110 568 284 639 430 584 595 688 747 635 905 680 1080 569 1260 644 1410 578 1800 712 V950 H-200Z',BG1,.87)+
         path('M-200 770 L120 688 300 755 510 650 690 732 880 690 1030 747 1260 681 1510 774 1800 690 V950 H-200Z',use('ridge'));
@@ -183,7 +193,7 @@
       const h=haze('hoverhalo',B,.31)+haze('dotglow',A,.24);
       const moving=ellipse(420,255,680,300,use('hoverhalo'))+ellipse(1250,720,660,260,use('dotglow'));
       // Glow moves behind a single stationary repeated pattern, not hundreds of animated nodes.
-      return [base(),svgLayer(h,moving,'bg-dots-flow'),svgLayer(d,'<rect width="1600" height="900" fill="url(#@matrix)" mask="url(#@mask)"/>')];
+      return [base(),svgLayer(h,moving,'bg-dots-flow'),svgLayer(d,'<rect width="1600" height="900" fill="url(#@matrix)" mask="url(#@mask)"/>','bg-dot-grid')];
     },
     ribbons(){
       const d=linear('ribbon',0,0,100,100,stop(0,B,.26)+stop(26,BG1,.74)+stop(49,A,.36)+stop(72,B,.18)+stop(100,BG,.45))

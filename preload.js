@@ -45,6 +45,13 @@ contextBridge.exposeInMainWorld('kbrowser', {
   getChromiumVersion: () => ipcRenderer.invoke('app:get-chromium-version'),
 
   getHistory: () => ipcRenderer.invoke('history:get'),
+  addressSuggestions:query=>ipcRenderer.invoke('address:suggest',query),
+  onHistoryCleared:cb=>ipcRenderer.on('history:cleared',()=>cb()),
+  findState:(id,open)=>ipcRenderer.send('find:state',id,open),
+  getPageZoom:id=>ipcRenderer.invoke('zoom:get',id),
+  changePageZoom:(id,action)=>ipcRenderer.invoke('zoom:change',id,action),
+  onPageZoom:cb=>ipcRenderer.on('zoom:changed',(_e,state)=>cb(state)),
+  clearPageZooms:()=>ipcRenderer.invoke('zoom:clear'),
   clearHistory: () => ipcRenderer.invoke('history:clear'),
 
   getDownloads: () => ipcRenderer.invoke('downloads:get'),

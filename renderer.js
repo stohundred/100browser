@@ -50,6 +50,12 @@ function resolveInput(raw) {
   return safeUrl(v)||window.BrowserSearch.resolve(v,currentSettings)||HOME;
 }
 
+const browsing=window.createBrowsingChrome({
+  active:()=>activeTab(),url:getTabUrl,isWeb:u=>!!window.BrowserSearch.web(u),
+  settings:()=>currentSettings,resolve:resolveInput,safe:safeUrl,navigate,
+  closeMenus:()=>{closePopup();closeProfileMenu();}
+});
+
 function tabMeta(tab){return {pinned:tab.pinned,muted:tab.muted,title:tab.title};}
 function renderTabAudio(tab) {
   const btn=tab.tabEl.querySelector('.tab-audio');
@@ -123,6 +129,7 @@ function createTab(url = HOME,select=true,metadata={},index) {
   webview.setAttribute('allowpopups','');
   webview.setAttribute('src',url);
   const tab={id,tabEl,webview,url,title:typeof metadata?.title==='string'&&metadata.title?metadata.title:window.I18N.t('chrome.newtab'),pinned:metadata?.pinned===true,muted:metadata?.muted===true,audible:false,favicon:null,faviconPage:url};
+  browsing.attachTab(tab);
   insertTab(tab,index);updateTabLabel(tab,tab.title);renderTabIcon(tab);renderTabAudio(tab);
   tabEl.querySelector('.tab-close').title=window.I18N.t('tabs.close');
   tabEl.addEventListener('auxclick',e=>{if(e.button===1){e.preventDefault();closeTab(id);}});
@@ -140,14 +147,13 @@ function createTab(url = HOME,select=true,metadata={},index) {
   webview.addEventListener('did-attach',()=>updateAudioMuted(tab));
   webview.addEventListener('page-title-updated',e=>{updateTabLabel(tab,e.title);scheduleSessionSave();});
   webview.addEventListener('did-start-navigation',e=>{
-    if(e.isMainFrame&&!e.isInPlace){tab.favicon=null;tab.faviconPage=safeUrl(e.url)||tab.url;renderTabIcon(tab);}
+    if(e.isMainFrame&&!e.isInPlace){browsing.onNavigate(tab);tab.favicon=null;tab.faviconPage=safeUrl(e.url)||tab.url;renderTabIcon(tab);}
   });
   webview.addEventListener('dom-ready',()=>{
-    try{webview.setZoomFactor(isInternal(getTabUrl(tab))?currentSettings.uiScale||1:1);}catch{}
     updateAudioMuted(tab);syncPage();tellTabVisibility(tab);
   });
   webview.addEventListener('did-navigate',()=>syncPage());
-  webview.addEventListener('did-navigate-in-page',e=>{if(e.isMainFrame){tab.url=getTabUrl(tab);tab.faviconPage=tab.url;updateChromeIfActive(tab,tab.url);scheduleSessionSave();}});
+  webview.addEventListener('did-navigate-in-page',e=>{if(e.isMainFrame){if(getTabUrl(tab)!==tab.url)browsing.onNavigate(tab);tab.url=getTabUrl(tab);tab.faviconPage=tab.url;updateChromeIfActive(tab,tab.url);scheduleSessionSave();}});
   webview.addEventListener('did-fail-load',e=>{
     if(!e.isMainFrame||e.errorCode===-3)return;
     delete tab.pendingUrl;
@@ -195,7 +201,7 @@ function menuAction(icon,label,task,shortcut) {
   return button;
 }
 function openTabMenu(tab,x,y) {
-  closePopup();popupMode='tab';
+  browsing.dismiss();closePopup();popupMode='tab';
   tabPopup.className='tab-popup';
   tabPopup.append(menuAction(tab.pinned?'unpin':'pin',window.I18N.t(tab.pinned?'tabs.unpin':'tabs.pin'),()=>togglePin(tab)));
   tabPopup.append(menuAction(tab.muted?'volume':'mute',window.I18N.t(tab.muted?'tabs.unmute':'tabs.mute'),()=>toggleMute(tab)));
@@ -234,7 +240,7 @@ function drawRecent() {
   const r=recentTabsBtn.getBoundingClientRect();placePopup(r.left,r.bottom+4);
 }
 recentTabsBtn.addEventListener('click',async e=>{
-  e.stopPropagation();
+  e.stopPropagation();browsing.dismiss();
   if(popupMode==='recent'){closePopup();return;}
   closePopup();popupMode='recent';tabPopup.className='tab-popup tab-recent-popup';recentRecords=[];drawRecent();
   recentTabsBtn.setAttribute('aria-expanded','true');
@@ -257,7 +263,7 @@ function updateChromeIfActive(tab, url) {
   if(document.activeElement!==urlbar||!urlbar.dataset.editing)urlbar.value = isInternal(url) ? '' : url;
   urlicon.innerHTML = window.ICONS.get(isInternal(url)?'home':url.startsWith('https://')?'lock':'unlock');
   updateNavButtons(tab);
-  refreshStar(url);refreshShield(url);refreshSiteDark(url);
+  refreshStar(url);refreshShield(url);refreshSiteDark(url);browsing.refreshZoom();
 }
 
 function updateNavButtons(tab) {
@@ -273,6 +279,7 @@ function updateNavButtons(tab) {
 }
 
 function switchTab(id) {
+  const changed=activeId!==id;
   activeId = id;
   for (const t of tabs) {
     const isActive = t.id === id;
@@ -289,6 +296,7 @@ function switchTab(id) {
     urlbar.value=isInternal(url)?'':url;
     urlicon.innerHTML=window.ICONS.get(isInternal(url)?'home':url.startsWith('https://')?'lock':'unlock');
     updateNavButtons(tab);refreshStar(url);refreshShield(url);refreshSiteDark(url);
+    if(changed)browsing.onSwitch();else browsing.refreshZoom();
     try{reloadBtn.classList.toggle('spinning',tab.webview.isLoading());}catch{reloadBtn.classList.remove('spinning');}
     scheduleSessionSave();
   }
@@ -298,6 +306,7 @@ function closeTab(id) {
   const idx = tabs.findIndex(t => t.id === id);
   if (idx === -1) return;
   const [tab] = tabs.splice(idx, 1);
+  browsing.onClose(tab);
   window.kbrowser.rememberClosed({profileId:activeProfileId,tab:{url:tab.pendingUrl||getTabUrl(tab),index:idx,...tabMeta(tab)}});
 
   tab.tabEl.classList.add('leaving');
@@ -334,17 +343,6 @@ window.addEventListener('pagehide',scheduleSessionSave);
 document.addEventListener('visibilitychange',()=>tabs.forEach(tellTabVisibility));
 
 // --- Навигация ---
-urlbar.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    const dest = resolveInput(urlbar.value);
-    delete urlbar.dataset.editing;
-    navigate(activeTab(),dest);
-    activeTab()?.webview.focus();
-  }
-});
-urlbar.addEventListener('focus', () => urlbar.select());
-urlbar.addEventListener('input',()=>urlbar.dataset.editing='1');
-urlbar.addEventListener('blur',()=>{delete urlbar.dataset.editing;});
 
 backBtn.addEventListener('click',()=>{try{activeTab()?.webview.goBack();}catch{}});
 fwdBtn.addEventListener('click',()=>{try{activeTab()?.webview.goForward();}catch{}});
@@ -474,7 +472,7 @@ async function refreshSiteDark(url=activeUrl()){
   }catch{siteDarkBtn.disabled=true;}
 }
 siteDarkBtn.addEventListener('click',async(e)=>{
-  e.stopPropagation();
+  e.stopPropagation();browsing.dismiss();
   if(popupMode==='website-theme'){closePopup();return;}
   const url=activeUrl();if(!url||isInternal(url)||siteDarkBtn.disabled)return;
   const revision=darkRevision;
@@ -519,6 +517,7 @@ refreshDownloads();
 // Shortcuts are handled by the main process in both host and guest, so they
 // remain active while a site is focused. No duplicate renderer key-down handler.
 function runTabCommand({action,param}){
+  if(typeof action==='string'&&browsing.shortcut(action))return;
   const tab=activeTab(),idx=tabs.indexOf(tab);
   switch(action){
     case 'new':createTab();urlbar.focus();break;
@@ -543,7 +542,11 @@ window.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
   let action,param;
   if(mod) {
-    if(key==='t')action=e.shiftKey?'reopen':'new';
+    if(!e.altKey&&(key==='f'||e.code==='KeyF'))action='find';
+    else if(!e.altKey&&(['+','=','add'].includes(key)||['Equal','NumpadAdd'].includes(e.code)))action='zoom-in';
+    else if(!e.altKey&&(['-','_','subtract'].includes(key)||['Minus','NumpadSubtract'].includes(e.code)))action='zoom-out';
+    else if(!e.altKey&&(key==='0'||['Digit0','Numpad0'].includes(e.code)))action='zoom-reset';
+    else if(key==='t')action=e.shiftKey?'reopen':'new';
     else if(key==='w')action='close';else if(key==='l')action='address';
     else if(key==='r')action='reload';else if(key==='tab')action=e.shiftKey?'prev':'next';
     else if(/^[1-9]$/.test(key)){action='select';param=+key;}
@@ -554,7 +557,7 @@ window.addEventListener('keydown',e=>{
   if(action){e.preventDefault();runTabCommand({action,param});}
 });
 
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){closePopup();closeProfileMenu();if(document.activeElement===urlbar){delete urlbar.dataset.editing;urlbar.value=isInternal(activeUrl())?'':activeUrl();urlbar.blur();}}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented){if(browsing.escape()){e.preventDefault();return;}closePopup();closeProfileMenu();if(document.activeElement===urlbar){delete urlbar.dataset.editing;urlbar.value=isInternal(activeUrl())?'':activeUrl();urlbar.blur();}}});
 
 // --- window.open()/target=_blank/редиректы: главный процесс просит открыть новую вкладку ---
 if (window.kbrowser.onOpenNewTab) {
@@ -614,7 +617,7 @@ function openProfileMenu() { profileMenu.classList.add('open'); }
 function closeProfileMenu() { profileMenu.classList.remove('open'); }
 
 profileBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
+  e.stopPropagation();browsing.dismiss();
   profileMenu.classList.toggle('open');
 });
 profileMenu.addEventListener('click', (e) => e.stopPropagation());
@@ -643,11 +646,8 @@ function applySettingsToUI(settings) {
   if (window.applyTheme) window.applyTheme(settings.theme || 'mono');
   if (window.applyFontWeight) window.applyFontWeight(settings.fontWeight || 'bold');
   if (window.applyVisuals) window.applyVisuals(settings);
-  // Масштаб содержимого вкладок (хром масштабирует главный процесс через setZoomFactor).
-  const scale = settings.uiScale || 1;
-  for (const t of tabs) {
-    try { t.webview.setZoomFactor(isInternal(getTabUrl(t))?scale:1); } catch {}
-  }
+  // Guest page zoom and browser UI zoom are applied independently in main.
+  browsing.settingsChanged();
 }
 
 if (window.kbrowser.onSettingsChanged) {

@@ -17,10 +17,11 @@ const store = require('./store');
 const blocker = require('./adblock');
 const {FilterUpdates}=require('./filter-updates');
 const browserSearch=require('./search');
+const browserTools=require('./browsing-tools');
 const websiteDark=require('./website-dark');
 const darkGuests=new Map();
 let engine,filterUpdates,filterCheckTimer,filterInitialTimer;
-let mainWindow, switched = false, rendererReady=false, restoreOnProfileSwitch=false;
+let mainWindow, switched = false, rendererReady=false, restoreOnProfileSwitch=false, findGuestId=null;
 const pendingLaunchUrls=process.argv.slice(1).map(nav.webUrl).filter(Boolean);
 app.setDesktopName('100browser.desktop');
 const guests = new Map();             // webContents -> immutable owner profile
@@ -180,12 +181,33 @@ function ensureSessionConfigured(id) {
   configurePermissions(ses);setupAdBlocker(ses,id);setupDownloads(ses,id);return ses;
 }
 function openTab(url) {const safe=nav.webUrl(url);if(safe){if(rendererReady)send('tabs:open-new',safe);else pendingLaunchUrls.push(safe);}}
+function guestById(id){
+  if(!Number.isSafeInteger(id))return null;
+  for(const [wc,owner] of guests)if(wc.id===id&&owner===store.activeProfileId&&!wc.isDestroyed())return wc;
+  return null;
+}
+function guestZoomState(wc,owner){
+  const data=store.dataFor(owner),url=guestTop(wc);
+  const host=browserTools.zoomHost(url);
+  return {contentsId:wc.id,available:!!host,host,percent:host?browserTools.zoomPercent(data?.siteZooms,url):100};
+}
+function applyGuestZoom(wc,owner,notify=true){
+  if(wc.isDestroyed())return;
+  try{
+    const url=guestTop(wc),state=guestZoomState(wc,owner),data=store.dataFor(owner);
+    const factor=nav.internalPage(url)?scale(data?.settings.uiScale):state.percent/100;
+    if(nav.internalPage(url)||state.available){if(Math.abs(wc.getZoomFactor()-factor)>.001)wc.setZoomFactor(factor);}
+    if(notify&&owner===store.activeProfileId)send('zoom:changed',state);
+  }catch{}
+}
 function keyboard(contents) {
   contents.on('before-input-event',(event,input)=>{
     if(input.type!=='keyDown'||input.isAutoRepeat) return;
+    if(contents!==mainWindow?.webContents&&guests.get(contents)!==store.activeProfileId)return;
     const mod=input.control||input.meta, key=input.key.toLowerCase();
-    let action, param;
-    if(mod){
+    let action=browserTools.newShortcut(key,input.code,mod,input.alt),param;
+    if(key==='escape'&&contents.id===findGuestId){event.preventDefault();send('tabs:command',{action:'find-close'});return;}
+    if(!action&&mod){
       if(key==='t'&&input.shift)action='reopen';
       else if(key==='t')action='new';
       else if(key==='w')action='close';
@@ -196,10 +218,10 @@ function keyboard(contents) {
       else if(key==='h')action='history';
       else if(key==='j')action='downloads';
       else if(key==='d')action='bookmark';
-    }else if(input.alt&&key==='arrowleft')action='back';
-    else if(input.alt&&key==='arrowright')action='forward';
-    else if(key==='f5')action='reload';
-    else if(key==='f11')action='fullscreen';
+    }else if(!action&&input.alt&&key==='arrowleft')action='back';
+    else if(!action&&input.alt&&key==='arrowright')action='forward';
+    else if(!action&&key==='f5')action='reload';
+    else if(!action&&key==='f11')action='fullscreen';
     if(action){event.preventDefault();send('tabs:command',{action,param});}
   });
 }
@@ -208,7 +230,7 @@ function attachGuest(wc,id) {
   darkGuests.set(wc,websiteDark.attach(wc,()=>store.dataFor(id)?.settings));
   let iconAbort;
   function cancelIcon(){iconAbort?.abort();iconAbort=null;}
-  wc.once('destroyed',()=>{cancelIcon();guests.delete(wc);darkGuests.delete(wc);});
+  wc.once('destroyed',()=>{cancelIcon();if(findGuestId===wc.id)findGuestId=null;guests.delete(wc);darkGuests.delete(wc);});
   wc.on('did-start-navigation',(details,_url,_inPlace,_main)=>{
     if((details.isMainFrame??_main)&&!(details.isSameDocument??_inPlace))cancelIcon();
   });
@@ -239,13 +261,14 @@ function attachGuest(wc,id) {
     if(details.isMainFrame && !nav.webUrl(details.url))details.preventDefault();
   });
   wc.setWindowOpenHandler(({url})=>{if(guests.get(wc)===store.activeProfileId)openTab(url);return {action:'deny'};});
-  wc.on('did-navigate',(_e,url)=>store.addHistory(url,wc.getTitle(),id));
+  wc.on('did-navigate',(_e,url)=>{store.addHistory(url,wc.getTitle(),id);applyGuestZoom(wc,id);});
+  wc.on('dom-ready',()=>applyGuestZoom(wc,id));
   wc.on('did-start-navigation',details=>{
     if(details.isMainFrame && !details.isSameDocument) resetCosmetics(wc,true);
   });
   wc.on('did-navigate-in-page',(_e,url,isMainFrame)=>{
     if(!isMainFrame)return;
-    store.addHistory(url,wc.getTitle(),id);
+    store.addHistory(url,wc.getTitle(),id);applyGuestZoom(wc,id);
     const d=store.dataFor(id);
     // New SPA route: re-evaluate cosmetic exceptions. The document-start
     // player hooks survive the route and never need reinjection.
@@ -345,7 +368,7 @@ ipcMain.on('adblock:cosmetics',(event,tokens)=>{
   }catch(err){console.warn('Cosmetics skipped:',err.message);}
 });
 function createWindow(){
-  switched=false;rendererReady=false;
+  switched=false;rendererReady=false;findGuestId=null;
   mainWindow=new BrowserWindow({width:1400,height:900,minWidth:720,minHeight:480,frame:false,backgroundColor:'#111113',icon:path.join(__dirname,'assets/100browser.png'),
     webPreferences:{preload:path.join(__dirname,'preload.js'),webviewTag:true,contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true}});
   const w=mainWindow.webContents;
@@ -413,11 +436,11 @@ handle('settings:set',(_e,patch)=>{
   if(safe.adblockAutoUpdate===true)checkAutomaticFilters();
   if(Object.hasOwn(safe,'adblockEnabled')||Object.hasOwn(safe,'adblockAllowlist'))refreshAdblockProfile(store.activeProfileId,adblockBefore);
   if(['websiteDarkMode','websiteDarkExceptions','websiteThemeMode','websiteThemeOverrides'].some(k=>Object.hasOwn(safe,k)))refreshWebsiteDark();
-  if(safe.uiScale!=null&&validWindow())mainWindow.webContents.setZoomFactor(scale(safe.uiScale));
+  if(safe.uiScale!=null&&validWindow()){mainWindow.webContents.setZoomFactor(scale(safe.uiScale));for(const [wc,owner] of guests)if(owner===store.activeProfileId)applyGuestZoom(wc,owner);}
   broadcastAll('settings:changed',store.data.settings);return store.data.settings;
 });
 const profilesPayload=()=>({...store.listProfiles(),partition:activePartition()});
-function reloadForProfile(){switched=true;rendererReady=false;restoreOnProfileSwitch=true;ensureSessionConfigured(store.activeProfileId);store.save();if(validWindow())mainWindow.webContents.reload();checkAutomaticFilters();}
+function reloadForProfile(){switched=true;rendererReady=false;findGuestId=null;restoreOnProfileSwitch=true;ensureSessionConfigured(store.activeProfileId);store.save();if(validWindow())mainWindow.webContents.reload();checkAutomaticFilters();}
 handle('profiles:list',profilesPayload);
 handle('profiles:get-active-partition',activePartition,true);
 handle('profiles:create',(_e,name)=>{store.createProfile(name);broadcastAll('profiles:changed',profilesPayload());return profilesPayload();});
@@ -426,7 +449,32 @@ handle('profiles:set-avatar',(_e,{id,avatar}={})=>{store.setProfileAvatar(id,pri
 handle('profiles:delete',(_e,id)=>{const wasActive=store.activeProfileId===id;if(store.deleteProfile(id)&&wasActive)reloadForProfile();else broadcastAll('profiles:changed',profilesPayload());return profilesPayload();});
 handle('profiles:switch',(_e,id)=>{if(id!==store.activeProfileId&&store.setActiveProfile(id))reloadForProfile();return profilesPayload();});
 handle('history:get',()=>store.data.history.slice().reverse());
-handle('history:clear',()=>{store.data.history=[];store.data.recentlyClosed=[];store.save();notifyRecent();return true;});
+handle('history:clear',()=>{store.data.history=[];store.data.recentlyClosed=[];store.save();notifyRecent();send('history:cleared');return true;});
+handle('address:suggest',(_e,query)=>{
+  if(store.data.settings.addressSuggestions===false||typeof query!=='string')return [];
+  return browserTools.localSuggestions(query,store.data.history,store.data.bookmarks);
+},true);
+on('find:state',(_e,id,open)=>{
+  if(open===true&&guestById(id))findGuestId=id;
+  else if(open===false&&id===findGuestId)findGuestId=null;
+},true);
+handle('zoom:get',(_e,id)=>{
+  const wc=guestById(id);if(!wc)return null;
+  applyGuestZoom(wc,store.activeProfileId,false);return guestZoomState(wc,store.activeProfileId);
+},true);
+handle('zoom:change',(_e,id,action)=>{
+  const wc=guestById(id);if(!wc)return null;
+  const change=browserTools.zoomChange(store.data.siteZooms,guestTop(wc),action);
+  if(!change)return guestZoomState(wc,store.activeProfileId);
+  store.data.siteZooms=change.rows;store.saveDebounced();
+  for(const [guest,owner] of guests)if(owner===store.activeProfileId&&browserTools.zoomHost(guestTop(guest))===change.host)applyGuestZoom(guest,owner);
+  return guestZoomState(wc,store.activeProfileId);
+},true);
+handle('zoom:clear',()=>{
+  store.data.siteZooms=[];store.save();
+  for(const [wc,owner] of guests)if(owner===store.activeProfileId&&browserTools.zoomHost(guestTop(wc)))applyGuestZoom(wc,owner);
+  return true;
+});
 handle('downloads:get',()=>downloadList());
 handle('downloads:clear',(_e,confirmed)=>{
   if(confirmed!==true)return false;

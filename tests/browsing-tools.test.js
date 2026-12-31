@@ -1,0 +1,40 @@
+'use strict';
+const assert=require('node:assert/strict');
+const test=require('node:test');
+const B=require('../browsing-tools');
+test('zoom per exact hostname, sane steps, clear reset and reject invalid scope',()=>{
+ let r=B.zoomChange([],'https://example.org/a','in');assert.equal(r.percent,110);
+ r=B.zoomChange(r.rows,'https://example.org/b','in');assert.equal(r.percent,125);
+ assert.equal(B.zoomPercent(r.rows,'http://example.org:9021/'),125);
+ assert.equal(B.zoomPercent(r.rows,'https://sub.example.org'),100);
+ assert.equal(B.zoomPercent(r.rows,'https://notexample.org'),100);
+ for(let i=0;i<20;i++)r=B.zoomChange(r.rows,'https://example.org','in');
+ assert.equal(r.percent,200);
+ for(let i=0;i<20;i++)r=B.zoomChange(r.rows,'https://example.org','out');
+ assert.equal(r.percent,50);
+ r=B.zoomChange(r.rows,'https://example.org','reset');assert.deepEqual(r.rows,[]);
+ assert.equal(B.zoomChange([],'file:///tmp/settings.html','in'),null);
+ assert.equal(B.zoomChange([],'https://example.org','invalid'),null);
+ assert.deepEqual(B.normalizeZooms([{host:'example.org/path',percent:150},{host:'example.org',percent:999},{host:'localhost',percent:125},{host:'localhost',percent:150},{host:'bad.example',percent:100}]),[{host:'localhost',percent:150}]);
+});
+test('local address ranking prefers bookmark duplicates, matching titles and domains; safe URLs only',()=>{
+ const history=[{url:'https://example.org/guide',title:'Example guide'},{url:'https://else.test/a',title:'Another example guide'},{url:'https://example.org/notes',title:'Example notes'},{url:'javascript:alert(1)',title:'example'},{url:'file:///tmp/private',title:'example'},{url:'https://username:pass@example.org/',title:'example'}];
+ const bookmarks=[{url:'https://example.org/guide',title:'Bookmarked guide'}];
+ const rows=B.localSuggestions('example',history,bookmarks);
+ assert.equal(rows[0].url,'https://example.org/guide');assert.equal(rows[0].source,'bookmark');
+ assert.equal(rows.filter(x=>x.url==='https://example.org/guide').length,1);
+ assert.equal(rows.length,3);
+ assert.equal(B.localSuggestions('guide',[],bookmarks)[0].source,'bookmark');
+ assert.deepEqual(B.localSuggestions('totally unknown',history,bookmarks),[]);
+ assert.deepEqual(B.localSuggestions('',history,bookmarks),[]);
+ assert.ok(B.localSuggestions('example',history,bookmarks,1).length===1);
+});
+test('Ctrl+F and zoom keyboard code aliases work independently of layout, no AltGr',()=>{
+ assert.equal(B.newShortcut('а','KeyF',true,false),'find');
+ assert.equal(B.newShortcut('=','Equal',true,false),'zoom-in');
+ assert.equal(B.newShortcut('+','NumpadAdd',true,false),'zoom-in');
+ assert.equal(B.newShortcut('-','NumpadSubtract',true,false),'zoom-out');
+ assert.equal(B.newShortcut('0','Numpad0',true,false),'zoom-reset');
+ assert.equal(B.newShortcut('=','Equal',true,true),null);
+ assert.equal(B.newShortcut('f','KeyF',false,false),null);
+});

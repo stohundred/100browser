@@ -165,6 +165,7 @@ if(trusted) contextBridge.exposeInMainWorld('kbrowser', {
   getChromiumVersion: () => ipcRenderer.invoke('app:get-chromium-version'),
 
   getHistory: () => ipcRenderer.invoke('history:get'),
+  clearPageZooms:()=>ipcRenderer.invoke('zoom:clear'),
   clearHistory: () => ipcRenderer.invoke('history:clear'),
 
   getDownloads: () => ipcRenderer.invoke('downloads:get'),
