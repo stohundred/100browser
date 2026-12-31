@@ -1,41 +1,55 @@
 # 100browser
 
-Лёгкий кастомный веб-браузер для Linux с собственным интерфейсом, гибким оформлением и встроенной блокировкой рекламы. Использует Electron и Chromium, не является отдельным форком Chromium.
+A customizable web browser for Linux, powered by Electron and Chromium. Make the browser your own with distinct interface styles, animated backgrounds, per-site appearance controls, and built-in ad blocking.
 
-## Возможности
+## Features
 
-- Вкладки, закрепление и приглушение, Ctrl+Shift+T, история, закладки, загрузки и восстановление сессии.
-- Изолированные профили, независимая история и настройки.
-- Встроенный фильтр Ghostery с EasyList и EasyPrivacy; переключение блокировки для конкретного сайта.
-- 4 полноценных стиля интерфейса, 30 цветовых палитр, 12 анимированных фонов с точными превью, снежинки и гирлянда; настраиваемая стартовая страница и анимации.
-- Светлый, тёмный и оригинальный цветовые режимы сайтов с настройкой для каждого хоста, Inter и оригинальная SVG-иконка.
-- Обновление EasyList/EasyPrivacy без пересборки приложения.
-- Менеджер загрузок с паузой, возобновлением и отменой; выбор поисковиков.
-- Нативный поиск по странице (Ctrl+F), отдельный масштаб сайтов и локальные подсказки адресной строки.
-- Дополнительная фильтрация рекламных элементов YouTube.
-- Шесть разделов настроек и собственные SVG-иконки.
-- Самостоятельная сборка Linux с запуском из меню приложений, без npm во время запуска.
+- Four distinct browser layouts: Glass, Minimal, Retro, and Winter.
+- 30 color palettes, 12 animated background styles, original vector artwork, seasonal decorations, and customizable new-tab shortcuts.
+- Independent profiles, pinned and muted tabs, recently closed tabs (`Ctrl+Shift+T`), bookmarks, history, and session restoration.
+- Built-in Ghostery ad blocking with EasyList and EasyPrivacy, optional filter updates, per-site controls, and additional YouTube ad filtering.
+- Original, dark, and light website appearance modes, with per-site exceptions.
+- Native find-in-page (`Ctrl+F`), per-site zoom, and local address suggestions.
+- Download management with pause, resume, cancel, and record cleanup, plus multiple search engines.
+- Linux desktop integration and a standalone application that does not require npm at runtime.
 
-## Разработка
+## Installation
 
-Требуются Node.js и npm.
+### Arch Linux (AUR)
+
+An AUR package is being prepared. Until it is published, use the source instructions below.
+
+### Build from source
+
+Node.js and npm are required for development:
 
 ```bash
+git clone https://github.com/stohundred/100browser.git
+cd 100browser
 npm ci
 npm start
+```
+
+Run the tests:
+
+```bash
 npm test
 ```
 
-## Сборка приложения для Linux
+### Standalone Linux build
 
 ```bash
 npm run package -- "$HOME/.local/opt/100browser"
 ```
 
-Запустить приложение можно через `$HOME/.local/opt/100browser/100-browser`. Сборка также включает `100browser.desktop` и SVG-иконку для меню приложений. Скопируйте ярлык в `~/.local/share/applications/`, указав абсолютный путь к исполняемому файлу в поле `Exec`, и иконку в `~/.local/share/icons/hicolor/scalable/apps/`.
+Launch `$HOME/.local/opt/100browser/100-browser`. The packaged directory includes a desktop entry and SVG icon for application launchers. Install the desktop entry in `~/.local/share/applications/` with an absolute launcher path in `Exec`, and the icon in `~/.local/share/icons/hicolor/scalable/apps/`.
 
-Подробнее: [заметки о релизе 1.4.0](RELEASE-1.4.md) · [1.3.0](RELEASE-1.3.md) · [1.2.0](RELEASE-1.2.md) · [1.1.0](RELEASE-1.1.md).
+## Release notes
 
-## Лицензии
+[1.4.0](RELEASE-1.4.md) · [1.3.0](RELEASE-1.3.md) · [1.2.0](RELEASE-1.2.md) · [1.1.0](RELEASE-1.1.md)
 
-Исходный код проекта обозначен ISC в `package.json`. Независимые зависимости и списки фильтров распространяются на собственных условиях; см. [filters/NOTICE.txt](filters/NOTICE.txt). Блокировщик не гарантирует удаление всей видеорекламы. Это развивающийся проект, а не замена полноценной независимой проверке безопасности браузера.
+## License and limitations
+
+The original project code is licensed under the [ISC license](LICENSE). Third-party dependencies, fonts, and bundled filter lists retain their respective licenses; see [filter notices](filters/NOTICE.txt) and the font license files.
+
+100browser is an independently developed Electron application, not a native Chromium fork. Ad blocking cannot guarantee the removal of every video advertisement or server-inserted ad. Website color conversion can vary by site.
