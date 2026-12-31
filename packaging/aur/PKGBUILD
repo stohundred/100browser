@@ -1,7 +1,7 @@
 # Maintainer: stohundred
 # SPDX-License-Identifier: 0BSD
 pkgname=100browser
-pkgver=1.4.0
+pkgver=1.5.0
 pkgrel=1
 pkgdesc='Customizable Chromium-based web browser with profile isolation and ad blocking'
 arch=('any')
@@ -12,10 +12,10 @@ license=('ISC' 'OFL-1.1' 'MPL-2.0' 'MIT' 'CC-BY-SA-3.0')
 depends=('electron45>=45.8.3' 'xdg-utils')
 makedepends=('npm')
 options=('!debug')
-_commit='9bfcc96ceb3f10b379f15d25c1916ec26a63e501'
+_commit='85cd102a411e4467dc1ea2efac9941ed2e6dbaf5'
 source=("$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz"
         '100browser.sh')
-sha256sums=('f1fda477a30cc487ee23b0821be7003655975bad13b98307c16a60ec4e80a3c2'
+sha256sums=('14664f699015660e63ebc3dcc9dc62f1ce4e051ac066e69bc652961b3c2ca331'
             'bb79a7e654c5fa95f5501f54006c81bb5a7dd40351519c7430c42bac933691ef')
 
 prepare() {
