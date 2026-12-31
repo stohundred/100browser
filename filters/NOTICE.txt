@@ -1,3 +1,8 @@
 EasyList and EasyPrivacy, downloaded from https://easylist.to/easylist/easylist.txt and https://easylist.to/easylist/easyprivacy.txt.
 Original filters are distributed unchanged. The source headers carry version, commit, authorship and licence links. License: https://easylist.to/pages/licence.html (GPLv3 or CC BY-SA 3.0).
 The Ghostery adblocker library is separately licensed MPL-2.0; npm provides its copyright and LICENSE in the dependency.
+
+100 Browser's YouTube augmentation is first-party, scoped code and native CSS. The maintained uBlock Origin player metadata filters (Ghostery's documented default ads list) were reviewed for ad-only field names and endpoint scope:
+https://github.com/ghostery/adblocker/blob/master/packages/adblocker/assets/ublock-origin/filters.txt
+https://github.com/ghostery/adblocker/blob/master/packages/adblocker/assets/ublock-origin/quick-fixes.txt
+Reviewed 2026-12-31. No remote scriptlets, trusted-edit rules, arbitrary extension scripts, or anti-detection code are loaded/executed. The shipped EasyList/EasyPrivacy and narrow native selectors still work independently when player data pruning is unavailable. Same-stream/server-side inserted advertising cannot always be separated safely; media/CDN URLs are not broadly blocked. Network shield numbers count network cancellations, not all visible or video ads.

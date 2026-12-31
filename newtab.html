@@ -239,9 +239,22 @@
   html[data-bg="particles"] #particles { display: block; }
   html.no-aurora #particles { display: none !important; }
 </style>
+<link rel="stylesheet" href="newtab-layout.css">
 </head>
 <body>
   <canvas id="particles"></canvas>
+  <div id="snowLayer" aria-hidden="true"></div><div id="garlandLayer" aria-hidden="true"></div>
+  <button id="customizeBtn" type="button" class="customize-btn" aria-expanded="false" aria-controls="customizePanel"><span data-icon="palette"></span><span data-i18n="newtab.customize"></span></button>
+  <div class="customize-panel" id="customizePanel" hidden>
+    <header><strong data-i18n="newtab.customize"></strong><button id="closeCustomize" class="customize-close" type="button" data-icon="close"></button></header>
+    <label><span data-i18n="settings.visualStyle"></span><select id="quickStyle"></select></label>
+    <label><span data-i18n="settings.bgStyle"></span><select id="quickBackground"></select></label>
+    <label><span data-i18n="settings.newtabLayout"></span><select id="quickLayout"></select></label>
+    <label><span data-i18n="settings.quickLinkStyle"></span><select id="quickLinkStyle"></select></label>
+    <label class="customize-toggle"><span data-i18n="settings.snowfall"></span><input id="quickSnow" type="checkbox"></label>
+    <label class="customize-toggle"><span data-i18n="settings.garland"></span><input id="quickGarland" type="checkbox"></label>
+    <label class="customize-toggle"><span data-i18n="settings.animatedBg"></span><input id="quickMotion" type="checkbox"></label>
+  </div>
   <div class="wrap">
     <div class="clock" id="clock">&nbsp;</div>
     <div class="logo"><span class="num">100</span><span class="word">browser</span></div>

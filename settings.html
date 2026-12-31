@@ -342,8 +342,29 @@
   <div class="lead" id="sectionLead" data-i18n="settings.appearance">Внешний вид</div></header>
 
   <div class="section" data-section="appearance">
-    <h2 data-i18n="settings.appearance">Внешний вид</h2>
+    <h2 data-i18n="settings.visualStyle">Стиль интерфейса</h2>
+    <div class="desc style-desc" data-i18n="settings.visualStyleDesc"></div>
+    <div id="styleGrid" class="style-grid"></div>
+  </div>
+  <div class="section" data-section="appearance">
+    <h2 data-i18n="dark.title"></h2>
+    <div class="switch-row"><div><div class="sr-label" data-i18n="dark.enable"></div><div class="desc" data-i18n="dark.desc"></div></div><button type="button" class="switch" id="swWebsiteDark" data-key="websiteDarkMode" role="switch"></button></div>
+    <div class="exceptions-title" data-i18n="settings.exceptions"></div><div id="darkExceptions" class="exception-list"></div>
+  </div>
+  <div class="section" data-section="appearance">
+    <h2 data-i18n="settings.colorTheme"></h2>
     <div class="theme-grid" id="themeGrid"></div>
+    <div class="custom-colors" id="customColors" hidden>
+      <div class="custom-color-head"><span data-i18n="settings.customColors"></span><button class="btn" id="resetCustom" type="button" data-i18n="settings.scaleReset"></button></div>
+      <div class="custom-color-grid">
+        <label><span data-i18n="color.bg0"></span><input type="color" data-color="bg0"></label>
+        <label><span data-i18n="color.bg1"></span><input type="color" data-color="bg1"></label>
+        <label><span data-i18n="color.text"></span><input type="color" data-color="text"></label>
+        <label><span data-i18n="color.muted"></span><input type="color" data-color="muted"></label>
+        <label><span data-i18n="color.accent"></span><input type="color" data-color="accent"></label>
+        <label><span data-i18n="color.accent2"></span><input type="color" data-color="accent2"></label>
+      </div>
+    </div>
     <div class="row" style="margin-bottom:16px">
       <span class="option desc" style="padding:0" data-i18n="settings.fontWeight">Начертание интерфейса</span>
       <div class="weight-toggle" id="weightToggle">
@@ -367,6 +388,9 @@
       <span class="sr-label" data-i18n="settings.animatedBg">Анимированный фон</span>
       <button class="switch" id="swAnimatedBg" data-key="animatedBg" role="switch"></button>
     </div>
+    <div class="switch-row">
+      <span class="sr-label" data-i18n="settings.reduceMotion"></span><button class="switch" id="swReduceMotion" data-key="reduceMotion" role="switch"></button>
+    </div>
     <div class="inline-field">
       <span class="sr-label" data-i18n="settings.cornerRadius">Скругление углов</span>
       <div class="radius-row">
@@ -378,6 +402,20 @@
 
   <div class="section" data-section="newtab">
     <h2 data-i18n="settings.newtabSection">Новая вкладка</h2>
+    <div class="inline-field newtab-choice"><span class="sr-label" data-i18n="settings.newtabLayout"></span>
+      <div class="weight-toggle" data-choice="newtabLayout">
+        <button data-value="centered" data-i18n="layout.centered"></button><button data-value="compact" data-i18n="layout.compact"></button><button data-value="left" data-i18n="layout.left"></button>
+      </div>
+    </div>
+    <div class="inline-field newtab-choice"><span class="sr-label" data-i18n="settings.quickLinkStyle"></span>
+      <div class="weight-toggle" data-choice="quickLinkStyle"><button data-value="pills" data-i18n="linkStyle.pills"></button><button data-value="tiles" data-i18n="linkStyle.tiles"></button></div>
+    </div>
+    <div class="switch-row">
+      <span class="sr-label" data-i18n="settings.snowfall"></span><button class="switch" id="swSnowfall" data-key="snowfall" role="switch"></button>
+    </div>
+    <div class="switch-row">
+      <span class="sr-label" data-i18n="settings.garland"></span><button class="switch" id="swGarland" data-key="garland" role="switch"></button>
+    </div>
     <div class="switch-row">
       <span class="sr-label" data-i18n="settings.showClock">Показывать часы</span>
       <button class="switch" id="swShowClock" data-key="showClock" role="switch"></button>

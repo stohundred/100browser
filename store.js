@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { app } = require('electron');
 const { webUrl } = require('./navigation');
+const tabState = require('./tab-state');
 
 const FILE = path.join(app.getPath('userData'), 'store.json');
 
@@ -12,9 +13,15 @@ function defaultProfileData() {
     settings: {
       adblockEnabled: true,
       adblockAllowlist: [],
+      websiteDarkMode: false,
+      websiteDarkExceptions: [],
       startupMode: 'home',   // 'home' | 'restore' | 'custom'
       customUrl: '',
       theme: 'mono',
+      appearanceStyle: 'glass',
+      customTheme: {bg0:'#0b0d14',bg1:'#151925',text:'#f2f4ff',muted:'#9da4b9',accent:'#83a6ff',accent2:'#bda3ff'},
+      snowfall: false,
+      garland: false,
       fontWeight: 'bold',      // 'bold' | 'normal'
       searchEngine: 'google',  // 'google' | 'duckduckgo' | 'bing' | 'custom'
       customSearchUrl: '',     // шаблон с %s, используется когда searchEngine === 'custom'
@@ -34,8 +41,11 @@ function defaultProfileData() {
       clock24h: true,          // формат часов 24ч / 12ч
       showGreeting: true,      // приветствие по времени суток
       showQuickLinks: true,    // блок быстрых ссылок
+      newtabLayout: 'centered', // centered | compact | left
+      quickLinkStyle: 'pills',  // pills | tiles
 
       // Общая кастомизация интерфейса
+      reduceMotion: false,
       animatedBg: true,        // живой фон вкл/выкл (пауза анимаций)
       bgStyle: 'aurora',       // стиль фона: aurora|mesh|grid|particles|waves|solid
       cornerRadius: 12         // радиус скруглений, px (4–20)
@@ -43,7 +53,8 @@ function defaultProfileData() {
     history: [],   // { url, title, ts }
     downloads: [], // { id, filename, path, url, receivedBytes, totalBytes, state, ts }
     bookmarks: [], // { id, url, title, ts }
-    lastSession: { tabs: [], activeIndex: 0 }
+    recentlyClosed: [],
+    lastSession: { tabs: [], meta: [], activeIndex: 0 }
   };
 }
 
@@ -58,7 +69,8 @@ function mergeProfileData(raw) {
     history: Array.isArray(raw.history) ? raw.history : [],
     downloads: Array.isArray(raw.downloads) ? raw.downloads.map(d=>d?.state==='progressing'?{...d,state:'interrupted'}:d).filter(Boolean) : [],
     bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
-    lastSession: raw.lastSession && Array.isArray(raw.lastSession.tabs) ? {tabs: raw.lastSession.tabs, activeIndex: Number.isInteger(raw.lastSession.activeIndex) ? raw.lastSession.activeIndex : 0} : { tabs: [], activeIndex: 0 }
+    recentlyClosed: tabState.recentList(raw.recentlyClosed),
+    lastSession: tabState.normalizedSession(raw.lastSession?.tabs, raw.lastSession?.meta, raw.lastSession?.activeIndex)
   };
 }
 

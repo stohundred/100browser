@@ -4,6 +4,8 @@ const radios = document.querySelectorAll('input[name="startup"]');
   const customSearchUrl = document.getElementById('customSearchUrl');
   const savedHint = document.getElementById('savedHint');
   const themeGrid = document.getElementById('themeGrid');
+  const styleGrid=document.getElementById('styleGrid');
+  const customColors=document.getElementById('customColors');
   const weightToggle = document.getElementById('weightToggle');
   const langToggle = document.getElementById('langToggle');
 
@@ -23,14 +25,16 @@ const radios = document.querySelectorAll('input[name="startup"]');
   for(const btn of groupButtons)btn.addEventListener('click',()=>selectGroup(btn.dataset.group));
   selectGroup(activeGroup);
   function renderExceptions(settings){
-    const el=document.getElementById('adblockExceptions');el.replaceChildren();
-    const sites=Array.isArray(settings.adblockAllowlist)?settings.adblockAllowlist:[];
-    if(!sites.length){const msg=document.createElement('div');msg.className='desc';msg.textContent=T('settings.noExceptions');el.append(msg);return;}
-    for(const site of sites){const row=document.createElement('div');row.className='exception-row';
-      const name=document.createElement('span');name.textContent=site;
-      const btn=document.createElement('button');btn.className='icon-btn';btn.title=T('settings.removeException');btn.innerHTML=window.ICONS.get('close');
-      btn.addEventListener('click',()=>window.kbrowser.setSettings({adblockAllowlist:sites.filter(s=>s!==site)}));
-      row.append(name,btn);el.append(row);}
+    for(const [id,key] of [['adblockExceptions','adblockAllowlist'],['darkExceptions','websiteDarkExceptions']]){
+      const el=document.getElementById(id);el.replaceChildren();
+      const sites=Array.isArray(settings[key])?settings[key]:[];
+      if(!sites.length){const msg=document.createElement('div');msg.className='desc';msg.textContent=T('settings.noExceptions');el.append(msg);continue;}
+      for(const site of sites){const row=document.createElement('div');row.className='exception-row';
+        const name=document.createElement('span');name.textContent=site;
+        const btn=document.createElement('button');btn.className='icon-btn';btn.title=T('settings.removeException');btn.innerHTML=window.ICONS.get('close');
+        btn.addEventListener('click',()=>window.kbrowser.setSettings({[key]:sites.filter(s=>s!==site)}));
+        row.append(name,btn);el.append(row);}
+    }
   }
 
 
@@ -39,21 +43,69 @@ const radios = document.querySelectorAll('input[name="startup"]');
     setTimeout(() => savedHint.classList.remove('show'), 1200);
   }
 
+  const DEFAULT_CUSTOM={bg0:'#0b0d14',bg1:'#151925',text:'#f2f4ff',muted:'#9da4b9',accent:'#83a6ff',accent2:'#bda3ff'};
+  function renderStyleGrid(active='glass') {
+    styleGrid.replaceChildren();
+    for(const id of window.APPEARANCE_STYLES){
+      const card=document.createElement('button');card.className='style-card'+(id===active?' selected':'');card.type='button';
+      card.dataset.appearanceChoice=id;card.setAttribute('aria-pressed',String(id===active));
+      card.innerHTML='<span class="style-preview" data-preview="'+id+'"><span class="mini-strip"><i></i><i></i><i></i><b>+</b></span><span class="mini-nav"><i></i><i></i><b></b><i></i></span><span class="mini-content"><i></i><b></b><span><i></i><i></i><i></i></span></span></span><span class="style-name"></span><span class="style-note"></span>';
+      card.querySelector('.style-name').textContent=T('style.'+id);
+      card.querySelector('.style-note').textContent=T('style.'+id+'.desc');
+      card.addEventListener('click',async()=>{curSettings.appearanceStyle=id;window.applyVisuals(curSettings);renderStyleGrid(id);await window.kbrowser.setSettings({appearanceStyle:id});flashSaved();});
+      styleGrid.appendChild(card);
+    }
+  }
+  function renderChoices(settings){
+    for(const group of document.querySelectorAll('[data-choice]')){
+      const selected=settings[group.dataset.choice]|| (group.dataset.choice==='newtabLayout'?'centered':'pills');
+      group.querySelectorAll('[data-value]').forEach(btn=>{const active=btn.dataset.value===selected;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
+    }
+  }
+  for(const group of document.querySelectorAll('[data-choice]'))group.addEventListener('click',async e=>{
+    const btn=e.target.closest('[data-value]');if(!btn)return;
+    const key=group.dataset.choice;curSettings[key]=btn.dataset.value;renderChoices(curSettings);
+    await window.kbrowser.setSettings({[key]:btn.dataset.value});flashSaved();
+  });
+  function renderCustomColors(settings) {
+    customColors.hidden=settings.theme!=='custom';if(customColors.hidden)return;
+    const colors={...DEFAULT_CUSTOM,...settings.customTheme};
+    for(const inp of customColors.querySelectorAll('[data-color]')){
+      if(document.activeElement!==inp)inp.value=/^#[0-9a-fA-F]{6}$/.test(colors[inp.dataset.color])?colors[inp.dataset.color]:DEFAULT_CUSTOM[inp.dataset.color];
+    }
+  }
+  function readCustomColors(){
+    return Object.fromEntries([...customColors.querySelectorAll('[data-color]')].map(inp=>[inp.dataset.color,inp.value]));
+  }
+  customColors.addEventListener('input',e=>{
+    if(e.target.matches('[data-color]')){curSettings.customTheme=readCustomColors();window.applyVisuals(curSettings);}
+  });
+  customColors.addEventListener('change',async e=>{
+    if(!e.target.matches('[data-color]'))return;
+    curSettings.customTheme=readCustomColors();await window.kbrowser.setSettings({customTheme:curSettings.customTheme});flashSaved();renderThemeGrid('custom');
+  });
+  document.getElementById('resetCustom').addEventListener('click',async()=>{
+    curSettings.customTheme={...DEFAULT_CUSTOM};renderCustomColors(curSettings);window.applyVisuals(curSettings);
+    await window.kbrowser.setSettings({customTheme:curSettings.customTheme});renderThemeGrid('custom');flashSaved();
+  });
+
   function renderThemeGrid(activeId) {
     themeGrid.innerHTML = '';
     for (const theme of window.THEMES) {
-      const el = document.createElement('div');
+      const el = document.createElement('button');el.type='button';
       el.className = 'swatch' + (theme.id === activeId ? ' selected' : '');
-      el.dataset.id = theme.id;
-      const accent2 = theme.vars['--accent-2'] || theme.vars['--accent'];
+      el.dataset.id = theme.id;el.setAttribute('aria-pressed',String(theme.id===activeId));
+      const custom=theme.id==='custom'?{...DEFAULT_CUSTOM,...curSettings.customTheme}:null;
+      const colors=custom?{'--bg-0':custom.bg0,'--bg-1':custom.bg1,'--accent':custom.accent,'--accent-2':custom.accent2}:theme.vars;
+      const accent2=colors['--accent-2']||colors['--accent'];
       el.innerHTML = `
         <span class="swatch-check">&#10003;</span>
-        <div class="swatch-preview" style="background:linear-gradient(135deg, ${theme.vars['--bg-1']}, ${theme.vars['--bg-0']} 55%, ${accent2} 130%)"></div>
+        <div class="swatch-preview" style="background:linear-gradient(135deg, ${colors['--bg-1']}, ${colors['--bg-0']} 55%, ${accent2} 130%)"></div>
         <div class="swatch-name">${theme.name}</div>
       `;
       el.addEventListener('click', async () => {
-        window.applyTheme(theme.id);
-        renderThemeGrid(theme.id);
+        curSettings.theme=theme.id;window.applyTheme(theme.id);window.applyVisuals(curSettings);
+        renderThemeGrid(theme.id);renderCustomColors(curSettings);
         await window.kbrowser.setSettings({ theme: theme.id });
         flashSaved();
       });
@@ -136,7 +188,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
       const val = !sw.classList.contains('on');
       sw.classList.toggle('on', val);
       curSettings[key] = val;
-      if (key === 'animatedBg' && window.applyVisuals) window.applyVisuals(curSettings);
+      if(window.applyVisuals)window.applyVisuals(curSettings);
       await window.kbrowser.setSettings({ [key]: val });
       flashSaved();
     });
@@ -144,11 +196,11 @@ const radios = document.querySelectorAll('input[name="startup"]');
 
   // --- Селектор стиля фона ---
   const bgGrid = document.getElementById('bgGrid');
-  const BG_STYLES = ['aurora', 'mesh', 'grid', 'particles', 'waves', 'solid'];
+  const BG_STYLES=window.BACKGROUNDS;
   function renderBgGrid(active) {
     bgGrid.innerHTML = '';
     for (const id of BG_STYLES) {
-      const el = document.createElement('div');
+      const el = document.createElement('button');el.type='button';el.dataset.backgroundChoice=id;el.setAttribute('aria-pressed',String(id===active));
       el.className = 'bg-swatch' + (id === active ? ' selected' : '');
       el.innerHTML = `<div class="bg-prev bgp-${id}"></div><div class="bg-name">${T('settings.bg.' + id)}</div>`;
       el.addEventListener('click', async () => {
@@ -442,7 +494,8 @@ const radios = document.querySelectorAll('input[name="startup"]');
     reflectScale(scale);
 
     // Новые тумблеры/поля кастомизации
-    curSettings = settings;
+    curSettings=settings;
+    renderStyleGrid(settings.appearanceStyle||'glass');renderThemeGrid(settings.theme||'mono');renderCustomColors(settings);renderChoices(settings);
     renderSwitches(settings);
     renderExceptions(settings);
     renderBgGrid(settings.bgStyle || 'aurora');
@@ -521,10 +574,10 @@ const radios = document.querySelectorAll('input[name="startup"]');
       window.I18N.setLang(settings.language || 'ru');
       window.I18N.apply();
       renderLangToggle(settings.language || 'ru');
-      renderThemeGrid(settings.theme || 'mono');
+      curSettings={...curSettings,...settings};
+      renderStyleGrid(settings.appearanceStyle||'glass');renderThemeGrid(settings.theme||'mono');renderCustomColors(settings);renderChoices(settings);
       renderWeightToggle(settings.fontWeight || 'bold');
       window.kbrowser.listProfiles().then(renderProfiles).catch(() => {});
-      curSettings = { ...curSettings, ...settings };
       renderSwitches(settings);
     renderExceptions(settings);
       renderBgGrid(settings.bgStyle || 'aurora');

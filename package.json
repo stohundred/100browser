@@ -1,7 +1,7 @@
 {
   "name": "100browser",
   "productName": "100 Browser",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Свой браузер: Google-поиск, адблок, чб-тема со стеклом",
   "main": "main.js",
   "scripts": {

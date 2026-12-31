@@ -4,6 +4,7 @@ const path = require('node:path');
 const { FiltersEngine, Request } = require('@ghostery/adblocker');
 const { getDomain } = require('tldts-experimental');
 const { webUrl, host } = require('./navigation');
+const { youtubeDocument, YOUTUBE_COSMETIC } = require('./youtube-filter');
 
 const LIST_FILES = ['easylist.txt', 'easyprivacy.txt'];
 function readLists() {
@@ -36,6 +37,7 @@ function cosmetics(engine, url, settings, tokens = {}) {
     classes: tokens.classes, ids: tokens.ids, hrefs: tokens.hrefs,
     getExtendedRules: false, getInjectionRules: false
   });
-  return styles || '';
+  // Native CSS :has works without evaluating arbitrary extended selectors.
+  return [styles || '', !isTokens && youtubeDocument(url) ? YOUTUBE_COSMETIC : ''].filter(Boolean).join('\n');
 }
-module.exports = { loadEngine, enabled, decision, cosmetics, LIST_FILES };
+module.exports = { loadEngine, enabled, decision, cosmetics, youtubeDocument, LIST_FILES };

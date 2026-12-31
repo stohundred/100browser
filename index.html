@@ -15,6 +15,7 @@
     <div class="tabstrip" id="tabstrip">
       <div class="tab-items" id="tabItems" role="tablist"></div>
       <button class="new-tab" id="newTabBtn" title="Новая вкладка" data-i18n-title="chrome.newtab" data-icon="plus"></button>
+      <button class="new-tab recent-tabs-btn" id="recentTabsBtn" type="button" data-icon="restore" data-i18n-title="tabs.recent" aria-haspopup="true" aria-expanded="false"></button>
       <div class="dragregion"></div>
       <div class="winctl">
         <button id="winMin" class="wbtn" title="Свернуть" data-i18n-title="chrome.min" data-icon="winMin"></button>
@@ -38,6 +39,7 @@
       <button class="shield" id="shield" type="button" title="Заблокировано рекламы/трекеров" data-i18n-title="chrome.shield">
         <span class="shield-ico" data-icon="shield"></span><span id="shieldCount">0</span>
       </button>
+      <button class="navbtn site-dark-btn" id="siteDarkBtn" type="button" data-icon="moon" data-i18n-title="dark.globalOff" aria-pressed="false" disabled></button>
       <button class="navbtn" id="bookmarksBtn" title="Закладки" data-i18n-title="chrome.bookmarks" data-icon="bookmarks"></button>
       <button class="navbtn" id="historyBtn" title="История" data-i18n-title="chrome.history" data-icon="history"></button>
       <button class="navbtn" id="downloadsBtn" title="Загрузки" data-i18n-title="chrome.downloads" data-icon="download"></button>
@@ -69,6 +71,7 @@
     <!-- webview'ы вкладок рендерятся тут -->
   </div>
 
+  <div class="tab-popup" id="tabPopup" hidden></div>
   <script src="renderer.js"></script>
 </body>
 </html>

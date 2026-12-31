@@ -16,7 +16,7 @@ const SEARCH_TEMPLATES = {
       theme: 'mono', fontWeight: 'bold', searchEngine: 'google', customSearchUrl: '', language: 'ru',
       quickLinks: DEFAULT_LINKS.slice(), userName: '',
       showClock: true, clock24h: true, showGreeting: true, showQuickLinks: true,
-      bgStyle: 'aurora', animatedBg: true
+      bgStyle: 'aurora', animatedBg: true, appearanceStyle:'glass',newtabLayout:'centered',quickLinkStyle:'pills',garland:false,snowfall:false,reduceMotion:false
     };
     let editing = false;
 
@@ -68,6 +68,7 @@ const SEARCH_TEMPLATES = {
       if (!el) return;
       const text = greetingFull();
       let i = 0, mode = 'typing';
+      if(settings.reduceMotion||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden||document.documentElement.classList.contains('tab-hidden')){el.textContent=text;if(cursor)cursor.style.display='none';return;}
       if (cursor) cursor.style.display = '';
       function step() {
         if (mode === 'typing') {
@@ -114,7 +115,11 @@ const SEARCH_TEMPLATES = {
         a.className = 'chip';
         a.href = normUrl(lk.url);
         a.innerHTML = `<span class="cdot"></span><span class="chip-name"></span><span class="chip-del">&times;</span>`;
-        a.querySelector('.chip-name').textContent = lk.name || lk.url;
+        const title=lk.name||lk.url;
+        a.querySelector('.chip-name').textContent=title;
+        a.querySelector('.cdot').textContent=Array.from(title.trim())[0]?.toUpperCase()||'?';
+        a.title=title;
+
         a.addEventListener('click', (e) => {
           if (editing) {
             e.preventDefault();
@@ -216,11 +221,14 @@ const SEARCH_TEMPLATES = {
     function accentColor() {
       return (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#fff').trim() || '#fff';
     }
-    function drawParticles() {
+    let lastParticleFrame=0;
+    function drawParticles(now=performance.now()) {
+      if(now-lastParticleFrame<32){praf=requestAnimationFrame(drawParticles);return;}
+      const step=Math.min(2,Math.max(.5,(now-lastParticleFrame)/16.67 || 1));lastParticleFrame=now;
       const col = accentColor();
       pctx.clearRect(0, 0, pw, ph);
       for (const p of particles) {
-        p.x += p.vx; p.y += p.vy;
+        p.x += p.vx*step; p.y += p.vy*step;
         if (p.x < 0 || p.x > pw) p.vx *= -1;
         if (p.y < 0 || p.y > ph) p.vy *= -1;
       }
@@ -248,13 +256,52 @@ const SEARCH_TEMPLATES = {
       praf = requestAnimationFrame(drawParticles);
     }
     function updateParticles() {
-      const active = settings.bgStyle === 'particles' && settings.animatedBg !== false;
+      const active=settings.bgStyle==='particles'&&settings.animatedBg!==false&&!settings.reduceMotion&&!document.hidden&&!document.documentElement.classList.contains('tab-hidden')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (active && !praf) { initParticles(); drawParticles(); }
       else if (!active && praf) { cancelAnimationFrame(praf); praf = null; pctx && pctx.clearRect(0, 0, pw, ph); }
     }
     window.addEventListener('resize', () => { if (praf) initParticles(); });
 
+    const panel=document.getElementById('customizePanel'),customizeBtn=document.getElementById('customizeBtn');
+    const setupSelect=(el,values,keyPrefix,value)=>{
+      const selected=value;
+      el.replaceChildren();
+      for(const id of values){const opt=document.createElement('option');opt.value=id;opt.textContent=window.I18N.t(keyPrefix+id);el.append(opt);}
+      el.value=selected;
+    };
+    function renderCustomize(){
+      setupSelect(document.getElementById('quickStyle'),window.APPEARANCE_STYLES,'style.',settings.appearanceStyle);
+      setupSelect(document.getElementById('quickBackground'),window.BACKGROUNDS,'settings.bg.',settings.bgStyle);
+      setupSelect(document.getElementById('quickLayout'),['centered','compact','left'],'layout.',settings.newtabLayout);
+      setupSelect(document.getElementById('quickLinkStyle'),['pills','tiles'],'linkStyle.',settings.quickLinkStyle);
+      document.getElementById('quickSnow').checked=!!settings.snowfall;
+      document.getElementById('quickGarland').checked=!!settings.garland;
+      document.getElementById('quickMotion').checked=settings.animatedBg!==false;
+    }
+    const connections={quickStyle:'appearanceStyle',quickBackground:'bgStyle',quickLayout:'newtabLayout',quickLinkStyle:'quickLinkStyle',quickSnow:'snowfall',quickGarland:'garland',quickMotion:'animatedBg'};
+    for(const [id,key] of Object.entries(connections)){
+      document.getElementById(id).addEventListener('change',e=>{
+        const value=e.target.type==='checkbox'?e.target.checked:e.target.value;
+        applySettings({[key]:value});
+        window.kbrowser?.setSettings({[key]:value}).catch(()=>{});
+      });
+    }
+    function closeCustomize(){panel.hidden=true;customizeBtn.setAttribute('aria-expanded','false');}
+    customizeBtn.addEventListener('click',e=>{e.stopPropagation();panel.hidden=!panel.hidden;customizeBtn.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)renderCustomize();});
+    document.getElementById('closeCustomize').addEventListener('click',closeCustomize);
+    document.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!customizeBtn.contains(e.target))closeCustomize();});
+    window.addEventListener('keydown',e=>{if(e.key==='Escape')closeCustomize();});
+    function handleVisibility(visible) {
+      document.documentElement.classList.toggle('tab-hidden',!visible);
+      if(!visible){stopTypewriter();}else renderClockShell();
+      updateParticles();
+    }
+    window.kbrowser?.onTabVisibility(handleVisibility);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTypewriter();else if(!document.documentElement.classList.contains('tab-hidden'))renderClockShell();updateParticles();});
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',updateParticles);
     function applySettings(s) {
+      const previous=settings;
+
       settings = { ...settings, ...s };
       if (!Array.isArray(settings.quickLinks)) settings.quickLinks = DEFAULT_LINKS.slice();
       window.I18N.setLang(settings.language || 'ru');
@@ -264,8 +311,10 @@ const SEARCH_TEMPLATES = {
       if (window.applyVisuals) window.applyVisuals(settings);
       const engineKey = 'newtab.engine.' + (settings.searchEngine || 'google');
       document.getElementById('engineLabel').textContent = window.I18N.t(engineKey);
-      renderClockShell();
-      renderLinks();
+      const clockChanged=['showClock','clock24h','showGreeting','userName','language','reduceMotion'].some(key=>previous[key]!==settings[key]);
+      if(clockChanged||!clockEl.querySelector('#timePart')&&settings.showClock)renderClockShell();
+      if(previous.quickLinks!==settings.quickLinks||previous.showQuickLinks!==settings.showQuickLinks||previous.language!==settings.language||!quickEl.children.length)renderLinks();
+      if(!panel.hidden)renderCustomize();
       updateParticles();
     }
 
@@ -273,8 +322,11 @@ const SEARCH_TEMPLATES = {
       e.preventDefault();
       const v = document.getElementById('q').value.trim();
       if (!v) return;
-      const looksLikeUrl = /^([\w-]+\.)+[a-z]{2,}(\/.*)?$/i.test(v) || /^https?:\/\//i.test(v);
-      const dest = looksLikeUrl ? (v.startsWith('http') ? v : 'https://' + v) : buildSearchUrl(v);
+      function safeHttp(raw){try{const u=new URL(raw);return ['http:','https:'].includes(u.protocol)&&u.hostname&&!u.username&&!u.password?u.href:null;}catch{return null;}}
+      let dest=safeHttp(v);
+      if(!dest&&!/\s/.test(v)&&/^(?:localhost|\d{1,3}(?:\.\d{1,3}){3}|\[[\da-f:]+\])(?::\d+)?(?:[/?#]|$)/i.test(v))dest=safeHttp('http://'+v);
+      if(!dest&&!/\s/.test(v)&&/^[^/:?#]+\.[^/:?#]+(?::\d+)?(?:[/?#]|$)/.test(v))dest=safeHttp('https://'+v);
+      if(!dest)dest=safeHttp(buildSearchUrl(v))||'https://www.google.com/search?q='+encodeURIComponent(v);
       window.location.href = dest;
     });
 

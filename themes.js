@@ -256,6 +256,16 @@
         '--accent-2': '#3b3b40'
       }
     }
+,
+    { id: 'arctic', name: 'Arctic', vars: { '--bg-0': '#0b1723', '--bg-1': '#17293d', '--text': '#e9f5ff', '--text-muted': '#a3b9d3', '--accent': '#85d7ff', '--accent-2': '#c8e5ff' } },
+    { id: 'gingerbread', name: 'Gingerbread', vars: { '--bg-0': '#201410', '--bg-1': '#322017', '--text': '#fff1dc', '--text-muted': '#c5a38a', '--accent': '#f6a65e', '--accent-2': '#ffe0a1' } },
+    { id: 'evergreen', name: 'Evergreen', vars: { '--bg-0': '#0b1813', '--bg-1': '#182d21', '--text': '#edf6ea', '--text-muted': '#9eb5a6', '--accent': '#7bd49d', '--accent-2': '#e8c876' } },
+    { id: 'cranberry', name: 'Cranberry', vars: { '--bg-0': '#230e21', '--bg-1': '#351628', '--text': '#fff0f4', '--text-muted': '#d0a7b7', '--accent': '#f38aa8', '--accent-2': '#efd197' } },
+    { id: 'moonlight', name: 'Moonlight', vars: { '--bg-0': '#11172b', '--bg-1': '#1c2441', '--text': '#f2f1ff', '--text-muted': '#a2abd3', '--accent': '#a9aeff', '--accent-2': '#70c9ef' } },
+    { id: 'porcelain', name: 'Porcelain', vars: { '--bg-0': '#e8edf4', '--bg-1': '#f8fbff', '--text': '#263246', '--text-muted': '#63718a', '--accent': '#4568a4', '--accent-2': '#7a8fb2' } },
+    { id: 'lagoon', name: 'Lagoon', vars: { '--bg-0': '#081f25', '--bg-1': '#133339', '--text': '#e7faff', '--text-muted': '#91b8bc', '--accent': '#5edac5', '--accent-2': '#6bb9ff' } },
+    { id: 'sandstone', name: 'Sandstone', vars: { '--bg-0': '#f2e5d3', '--bg-1': '#fff6e7', '--text': '#3e322d', '--text-muted': '#806d60', '--accent': '#ad674b', '--accent-2': '#bc915a' } },
+    { id: 'custom', name: 'Custom', vars: { '--bg-0': '#0b0d14', '--bg-1': '#151925', '--text': '#f2f4ff', '--text-muted': '#9da4b9', '--accent': '#83a6ff', '--accent-2': '#bda3ff' } }
   ];
 
   function getTheme(id) {
@@ -273,7 +283,7 @@
   }
 
   function applyFontWeight(weight) {
-    const w = weight === 'normal' ? '400' : '700';
+    const w = weight === 'normal' ? '400' : '600';
     document.documentElement.style.setProperty('--ui-weight', w);
   }
 
@@ -285,14 +295,32 @@
       const r = Math.min(20, Math.max(4, Number(s.cornerRadius) || 12));
       root.style.setProperty('--radius', r + 'px');
     }
-    const VALID_BG = ['aurora', 'mesh', 'grid', 'particles', 'waves', 'solid'];
+    const VALID_BG = ['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
     const bg = VALID_BG.includes(s.bgStyle) ? s.bgStyle : 'aurora';
     root.dataset.bg = bg;
-    root.classList.toggle('no-aurora', s.animatedBg === false);
+    root.classList.toggle('no-aurora',s.animatedBg===false);
+    root.classList.toggle('reduce-motion',s.reduceMotion===true);
+    root.dataset.appearance=['glass','minimal','retro','winter'].includes(s.appearanceStyle)?s.appearanceStyle:'glass';
+    root.dataset.newtabLayout=['centered','compact','left'].includes(s.newtabLayout)?s.newtabLayout:'centered';
+    root.dataset.quickLinkStyle=s.quickLinkStyle==='tiles'?'tiles':'pills';
+    root.dataset.snow=String(s.snowfall===true);
+    root.dataset.garland=String(s.garland===true);
+    if(s.theme==='custom'){
+      const custom=s.customTheme||{};
+      const map={bg0:'--bg-0',bg1:'--bg-1',text:'--text',muted:'--text-muted',accent:'--accent',accent2:'--accent-2'};
+      const fallback=getTheme('custom').vars;
+      for(const [key,variable] of Object.entries(map))
+        root.style.setProperty(variable,/^#[0-9a-fA-F]{6}$/.test(custom[key]||'')?custom[key]:fallback[variable]);
+    }
   }
 
   window.THEMES = THEMES;
+  window.BACKGROUNDS=['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
+  window.APPEARANCE_STYLES=['glass','minimal','retro','winter'];
   window.applyTheme = applyTheme;
   window.applyFontWeight = applyFontWeight;
   window.applyVisuals = applyVisuals;
+  const updateVisibility=()=>document.documentElement.classList.toggle('document-hidden',document.hidden);
+  document.addEventListener('visibilitychange',updateVisibility);updateVisibility();
+
 })();

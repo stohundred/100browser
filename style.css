@@ -1,3 +1,7 @@
+/* Bundled unmodified Inter (SIL OFL 1.1; see assets/fonts/Inter-OFL.txt). */
+@font-face{font-family:Inter;src:url('assets/fonts/Inter-Regular.ttf') format('truetype');font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Inter;src:url('assets/fonts/Inter-Medium.ttf') format('truetype');font-style:normal;font-weight:500;font-display:swap}
+@font-face{font-family:Inter;src:url('assets/fonts/Inter-SemiBold.ttf') format('truetype');font-style:normal;font-weight:600;font-display:swap}
 /* Fonts available locally; no external UI tracking requests. */
 
 :root {
@@ -7,7 +11,7 @@
   --text-muted: #8f8f93;
   --accent: #ffffff;
   --accent-2: #ffffff;
-  --ui-weight: 700;
+  --ui-weight: 600;
 
   /* Производные от --accent — так тема со сменой одного цвета
      автоматически перекрашивает стекло/бордеры/свечение везде. */
@@ -152,7 +156,7 @@ html[data-bg="solid"] body::after { display: none; }
 
 /* Отключение анимированного фона тумблером (перебивает выбранный стиль) */
 html.no-aurora body::before,
-html.no-aurora body::after { display: none !important; }
+html.no-aurora body::after { animation: none !important; will-change: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   body::before, body::after { animation: none !important; }
@@ -445,7 +449,7 @@ html.no-aurora body::after { display: none !important; }
   outline: none;
   background: transparent;
   color: var(--text);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: Inter, system-ui, sans-serif;
   font-size: 13px;
 }
 .urlbar::placeholder { color: var(--text-muted); font-family: 'Inter', sans-serif; }
@@ -605,12 +609,12 @@ body.has-bookmarks-bar .bookmarks-bar { display: flex; }
 /* --- Viewport --- */
 .viewport {
   position: absolute;
-  top: 88px; left: 0; right: 0; bottom: 0;
+  top: calc(var(--tabbar-height,42px) + var(--toolbar-height,46px)); left: 0; right: 0; bottom: 0;
   overflow: hidden;
   background: var(--bg-1);
-  transition: top .16s ease;
+  transition: none;
 }
-body.has-bookmarks-bar .viewport { top: 122px; }
+body.has-bookmarks-bar .viewport {top:calc(var(--tabbar-height,42px) + var(--toolbar-height,46px) + 34px);}
 
 webview {
   position: absolute;
@@ -645,3 +649,139 @@ webview.active { opacity: 1; pointer-events: auto; }
 .chrome .tab-items .tab{flex:0 0 clamp(102px,16vw,190px);min-width:102px;max-width:190px}
 .chrome .new-tab,.chrome .winctl{flex-shrink:0}
 .chrome .tab-items .tab.leaving{flex-basis:0;min-width:0;max-width:0}
+
+/* 1.2: pinned working-set, raster favicons, sound and recent-tabs controls. */
+.chrome .tab-items .tab.pinned{flex:0 0 42px;min-width:42px;max-width:42px;justify-content:center;padding:0 8px}
+.chrome .tab-items .tab.pinned .tab-title,.chrome .tab-items .tab.pinned .tab-close{display:none}
+.chrome .tab-items .tab.pinned.active::after{left:4px;right:4px}
+.chrome .tab-items .tab.pinned:not(:has(+.pinned)){margin-right:5px}
+.chrome .tab-items .tab.pinned.leaving{min-width:0;max-width:0;flex-basis:0;padding:0;margin:0}
+.chrome .tab-favicon,.chrome .tab.active .tab-favicon{width:17px;height:17px;display:flex;align-items:center;justify-content:center;background:transparent;border-radius:3px;box-shadow:none;overflow:hidden;color:var(--text-muted)}
+.chrome .tab.active .tab-favicon{color:var(--text)}
+.chrome .tab-favicon svg,.chrome .tab-favicon img{width:16px;height:16px;object-fit:contain}
+.chrome .tab-close,.chrome .tab-audio{border:none;background:transparent;cursor:pointer;flex:0 0 17px;padding:0}
+.chrome .tab-audio{display:flex;align-items:center;justify-content:center;width:17px;height:18px;color:var(--text-muted);border-radius:4px}
+.chrome .tab-audio[hidden]{display:none}
+.chrome .tab-audio svg{width:15px;height:15px}
+.chrome .tab-audio:hover{background:var(--glass-strong);color:var(--text)}
+.chrome .pinned .tab-audio{position:absolute;bottom:0;right:1px;width:15px;height:15px;background:var(--bg-1);border:1px solid var(--border);color:var(--text);z-index:1}
+.chrome .pinned .tab-audio svg{width:11px;height:11px}
+.chrome .tab:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
+.chrome .tab-close:focus-visible{opacity:1}
+.chrome .tabstrip .recent-tabs-btn{flex:0 0 28px}
+.chrome .recent-tabs-btn svg{width:16px;height:16px}
+.chrome .recent-tabs-btn:active{transform:scale(.91)}
+.tab-popup[hidden]{display:none}
+.tab-popup{position:fixed;z-index:3000;min-width:230px;max-width:calc(100vw - 16px);padding:6px;border:1px solid var(--border-strong);border-radius:var(--radius);background:color-mix(in srgb,var(--bg-1) 96%,var(--accent) 4%);box-shadow:0 12px 38px #0007;color:var(--text);font-size:12.5px;font-weight:500;-webkit-app-region:no-drag}
+.tab-menu-item,.recent-row{width:100%;padding:8px 9px;min-height:34px;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.tab-menu-item:hover,.tab-menu-item:focus-visible,.recent-row:hover,.recent-row:focus-visible{background:var(--glass-strong);outline:none;border-color:var(--border)}
+.tab-popup .menu-icon{display:flex;flex:0 0 17px;align-items:center;justify-content:center;color:var(--text-muted)}
+.tab-popup svg{width:16px;height:16px}
+.tab-popup .menu-label{flex:1}
+.tab-popup kbd{color:var(--text-muted);font:400 10px Inter,system-ui,sans-serif}
+.tab-popup hr{border:0;border-top:1px solid var(--border);margin:4px 6px}
+.tab-recent-popup{width:320px;max-height:min(480px,calc(100vh - 64px));overflow:auto}
+.recent-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 7px 7px;padding-bottom:7px;border-bottom:1px solid var(--border)}
+.recent-heading strong{font-weight:650;font-size:13px}
+.recent-clear{flex:0 0 auto;border:none;background:transparent;padding:5px;color:var(--text-muted);font:400 11px Inter,system-ui,sans-serif;cursor:pointer;border-radius:5px}
+.recent-clear:hover:enabled,.recent-clear:focus-visible{background:var(--glass);outline:none;color:var(--text)}
+.recent-clear:disabled{opacity:.45;cursor:default}
+.recent-empty{font-size:12px;color:var(--text-muted);padding:16px 10px}
+.recent-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.recent-title,.recent-url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-url{font-size:10.5px;color:var(--text-muted)}
+
+/* Backgrounds: these same vector artworks are used in the Settings cards. */
+html[data-bg="winter"] body::before{background:url("assets/backgrounds/winter.svg") center center/cover no-repeat;opacity:.68}
+html[data-bg="winter"] body::after{background:linear-gradient(180deg,transparent 28%,color-mix(in srgb,var(--bg-0) 31%,transparent) 65%,color-mix(in srgb,var(--bg-0) 55%,transparent));}
+html[data-bg="starfield"] body::before{background:url("assets/backgrounds/starfield.svg") center/cover no-repeat;opacity:.75}
+html[data-bg="starfield"] body::after{background:radial-gradient(ellipse at 58% 36%,transparent 20%,color-mix(in srgb,var(--bg-0) 40%,transparent));}
+html[data-bg="liquid"] body::before{inset:-6%;background:url("assets/backgrounds/liquid.svg") center/cover no-repeat;opacity:.65;animation:liquid-flow 24s ease-in-out infinite alternate;will-change:transform}
+@keyframes liquid-flow{from{transform:translate3d(-1%,1%,0) scale(1.01)}to{transform:translate3d(1%,-1%,0) scale(1.06)}}
+html[data-bg="dawn"] body::before{background:linear-gradient(180deg,var(--bg-0) 7%,color-mix(in srgb,var(--accent-2) 39%,var(--bg-0)) 55%,color-mix(in srgb,var(--accent) 32%,var(--bg-0)) 68%,var(--bg-1) 100%);opacity:.85}
+html[data-bg="dawn"] body::after{background:radial-gradient(ellipse 60% 9% at 47% 68%,color-mix(in srgb,var(--accent) 60%,transparent),transparent 85%);opacity:.26;animation:dawn-breathe 18s ease-in-out infinite alternate}
+@keyframes dawn-breathe{from{opacity:.18}to{opacity:.48}}
+html[data-bg="dots"] body::before{background-image:radial-gradient(circle,color-mix(in srgb,var(--accent) 34%,transparent) 1px,transparent 1.5px);background-size:22px 22px;mask-image:radial-gradient(ellipse at 50% 42%,transparent 10%,#000 92%);opacity:.75}
+html[data-bg="dots"] body::after{background:radial-gradient(ellipse at 40% 15%,color-mix(in srgb,var(--accent-2) 16%,transparent),transparent 60%)}
+html[data-bg="ribbons"] body::before{background:repeating-radial-gradient(ellipse at 80% 22%,transparent 0 28px,color-mix(in srgb,var(--accent) 15%,transparent) 29px 31px,transparent 32px 58px),repeating-radial-gradient(ellipse at 0% 90%,transparent 0 48px,color-mix(in srgb,var(--accent-2) 24%,transparent) 49px 51px,transparent 52px 96px);mask-image:radial-gradient(ellipse at 50% 50%,transparent 12%,#000 100%);opacity:.66}
+html[data-bg="ribbons"] body::after{background:radial-gradient(ellipse at 86% 12%,color-mix(in srgb,var(--accent-2) 20%,transparent),transparent 64%)}
+html[data-bg="particles"] body::after{background-image:radial-gradient(circle,currentColor 1px,transparent 2px);background-size:63px 71px;opacity:.08}
+html[data-bg="particles"]:has(#particles) body::after{opacity:0}
+html[data-bg="particles"].no-aurora:has(#particles) body::after,html[data-bg="particles"].reduce-motion:has(#particles) body::after{opacity:.08}
+
+/* Independent visual systems — not interchangeable color palettes. */
+:root{--tabbar-height:42px;--toolbar-height:46px;--preset-corner:var(--radius)}
+.chrome .tabstrip{height:var(--tabbar-height)}
+.chrome .navbar{height:var(--toolbar-height)}
+.chrome .urlwrap,.chrome .urlbar{min-width:0}
+html[data-appearance="minimal"]{--tabbar-height:36px;--toolbar-height:40px;--radius-sm:4px;--radius-lg:6px;--blur:0px}
+html[data-appearance="minimal"] .chrome::before{display:none}
+html[data-appearance="minimal"] .chrome .tabstrip{padding:3px 8px 0;gap:3px;background:var(--bg-0)}
+html[data-appearance="minimal"] .chrome .tab-items{gap:2px}
+html[data-appearance="minimal"] .chrome .tab-items .tab:not(.pinned){height:30px;flex-basis:clamp(94px,14vw,174px);min-width:94px;max-width:174px;border-radius:4px 4px 0 0;border-width:0;padding:0 8px}
+html[data-appearance="minimal"] .chrome .tab-items .tab.pinned{height:30px;min-width:34px;max-width:34px;flex-basis:34px;border-radius:4px}
+html[data-appearance="minimal"] .chrome .tab.active{box-shadow:none;background:var(--glass)}
+html[data-appearance="minimal"] .chrome .tab.active::after{top:auto;bottom:0;left:4px;right:4px;height:2px;box-shadow:none;background:var(--accent)}
+html[data-appearance="minimal"] .chrome .navbar{padding:4px 8px;gap:3px;background:var(--bg-1)}
+html[data-appearance="minimal"] .chrome .navbtn{width:29px;height:28px;border-radius:4px}
+html[data-appearance="minimal"] .chrome .urlwrap{height:29px;border-radius:5px;backdrop-filter:none}
+html[data-appearance="minimal"] .chrome .shield{height:27px;border-radius:4px}
+html[data-appearance="minimal"] .tab-popup,html[data-appearance="minimal"] .profile-menu{border-radius:6px;box-shadow:0 6px 18px #0004}
+html[data-appearance="minimal"] .tab-menu-item,html[data-appearance="minimal"] .recent-row{border-radius:3px;min-height:30px;padding:5px 7px}
+html[data-appearance="minimal"] .page .section,html[data-appearance="minimal"] .page .card{border-radius:6px;box-shadow:none;backdrop-filter:none}
+html[data-appearance="retro"]{--tabbar-height:48px;--toolbar-height:50px;--radius-sm:2px;--radius-lg:3px;--blur:0px}
+html[data-appearance="retro"] .chrome::before{display:none}
+html[data-appearance="retro"] .chrome .tabstrip{padding:7px 7px 4px;gap:3px;background:var(--bg-1);border-bottom:2px solid var(--border-strong)}
+html[data-appearance="retro"] .chrome .tab-items{gap:3px}
+html[data-appearance="retro"] .chrome .tab-items .tab{border:1px solid var(--border);border-radius:1px;height:33px;background:linear-gradient(var(--glass),transparent);box-shadow:1px 1px 0 var(--border)}
+html[data-appearance="retro"] .chrome .tab-items .tab.active{border-color:var(--accent);background:var(--glass-strong);box-shadow:inset 0 -2px 0 var(--accent)}
+html[data-appearance="retro"] .chrome .tab.active::after{display:none}
+html[data-appearance="retro"] .chrome .navbar{padding:7px 8px;gap:3px;background:var(--bg-0);border-bottom:2px solid var(--border-strong)}
+html[data-appearance="retro"] .chrome .navbtn{width:30px;height:32px;border-radius:2px;border:1px solid var(--border);background:var(--glass);box-shadow:inset 1px 1px 0 var(--border)}
+html[data-appearance="retro"] .chrome .urlwrap{height:33px;border-radius:2px;box-shadow:inset 1px 1px 0 var(--border-strong);background:var(--bg-1)}
+html[data-appearance="retro"] .chrome .shield{height:32px;border-radius:2px}
+html[data-appearance="retro"] .tab-popup,html[data-appearance="retro"] .profile-menu{border-radius:2px;border:2px solid var(--border-strong);box-shadow:4px 4px 0 #0005}
+html[data-appearance="retro"] .tab-menu-item,html[data-appearance="retro"] .recent-row{border-radius:1px}
+html[data-appearance="retro"] .page .section,html[data-appearance="retro"] .page .card{border-radius:2px;border:1px solid var(--border-strong);box-shadow:3px 3px 0 #0003;backdrop-filter:none}
+html[data-appearance="winter"]{--tabbar-height:52px;--toolbar-height:54px;--radius-sm:calc(var(--radius) * .95);--radius-lg:calc(var(--radius) * 1.7);--blur:20px}
+html[data-appearance="winter"] .chrome .tabstrip{padding:9px 13px 7px;gap:7px;background:color-mix(in srgb,var(--accent-2) 5%,var(--bg-0))}
+html[data-appearance="winter"] .chrome .tab-items{gap:7px}
+html[data-appearance="winter"] .chrome .tab-items .tab:not(.pinned){height:34px;flex-basis:clamp(104px,17vw,196px);min-width:104px;max-width:196px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--accent-2) 8%,transparent)}
+html[data-appearance="winter"] .chrome .tab-items .tab.pinned{height:34px;border-radius:50%;border:1px solid var(--border);min-width:36px;max-width:36px;flex-basis:36px}
+html[data-appearance="winter"] .chrome .tab-items .tab.active{background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 24%,transparent),var(--glass));border-color:var(--border-strong);box-shadow:inset 0 1px 0 var(--border-strong),0 4px 12px #0002}
+html[data-appearance="winter"] .chrome .tab.active::after{display:none}
+html[data-appearance="winter"] .chrome .navbar{padding:7px 13px 9px;gap:6px;background:color-mix(in srgb,var(--accent-2) 3%,var(--bg-0))}
+html[data-appearance="winter"] .chrome .navbtn{width:34px;height:35px;border-radius:12px;background:color-mix(in srgb,var(--accent-2) 6%,transparent)}
+html[data-appearance="winter"] .chrome .urlwrap{height:38px;border-radius:999px;background:var(--glass);box-shadow:inset 0 1px 0 var(--border-strong)}
+html[data-appearance="winter"] .chrome .shield{height:33px;border-radius:999px}
+html[data-appearance="winter"] .tab-popup,html[data-appearance="winter"] .profile-menu{border-radius:var(--radius-lg);padding:10px;box-shadow:0 20px 50px #0006}
+html[data-appearance="winter"] .tab-menu-item,html[data-appearance="winter"] .recent-row{border-radius:var(--radius-sm);min-height:39px}
+html[data-appearance="winter"] .page .section,html[data-appearance="winter"] .page .card{border-radius:var(--radius-lg);border-color:var(--border-strong);box-shadow:inset 0 1px 0 var(--border),0 6px 18px #0002}
+html[data-appearance] .chrome .tab-items .tab.leaving{min-width:0;max-width:0;flex-basis:0;padding:0;margin:0;border:0}
+html[data-appearance] .chrome .tab-items .tab.entering{opacity:0;transform:translateY(4px) scale(.96)}
+/* Keep all controls reachable at small window sizes / high UI scale. */
+@media(max-width:760px){
+  html[data-appearance] .chrome .navbar{gap:2px;padding-left:6px;padding-right:6px}
+  html[data-appearance] .chrome .navbtn{width:27px}
+  .chrome .urlwrap{padding:0 7px;gap:4px}
+  .chrome .shield{padding:3px 5px}
+}
+/* Subtle state transitions, never a continuous expensive theme animation. */
+html,body{transition:background-color .2s ease,color .2s ease}
+.chrome .navbar,.chrome .tabstrip,.chrome .tab,.chrome .urlwrap,.tab-popup,.profile-menu,.page .section,.page .card{transition:background-color .18s ease,color .16s ease,border-color .16s ease,box-shadow .18s ease,opacity .14s ease}
+.chrome .tab{transition:background-color .16s ease,color .16s ease,border-color .16s ease,opacity .15s ease,transform .15s ease,max-width .16s ease,min-width .16s ease,padding .16s ease}
+.tab-popup:not([hidden]){animation:menu-reveal .15s cubic-bezier(.2,.85,.3,1) both;transform-origin:top left}
+@keyframes menu-reveal{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}
+html.document-hidden body::before,html.document-hidden body::after,html.tab-hidden body::before,html.tab-hidden body::after{animation-play-state:paused!important;will-change:auto}
+html.reduce-motion body::before,html.reduce-motion body::after{animation:none!important;will-change:auto}
+html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important;scroll-behavior:auto!important}
+
+.chrome button,.page button,.customize-btn{font-family:Inter,system-ui,sans-serif}
+.chrome .tab-title{font-weight:500;font-size:12.5px}
+.chrome .tab.active .tab-title{font-weight:600}
+.chrome .site-dark-btn.enabled{color:var(--accent);background:var(--glass-strong)}
+.chrome .site-dark-btn:not(.enabled):enabled{color:var(--text-muted)}
+
+/* The host has no meaningful full-screen scene behind active websites. Keep
+   its decorative backdrop static; only the actual visible New Tab animates. */
+body:has(.chrome)::before,body:has(.chrome)::after{animation:none!important;will-change:auto}

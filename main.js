@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const { randomUUID } = require('node:crypto');
 const nav = require('./navigation');
 const privacy = require('./ipc-policy');
+const tabState = require('./tab-state');
+const favicons = require('./favicon');
 // Tests use an independent absolute directory before store is imported; never alter a live profile.
 if (process.env.BROWSER_TEST_PROFILE && path.isAbsolute(process.env.BROWSER_TEST_PROFILE)) {
   app.setPath('userData', process.env.BROWSER_TEST_PROFILE);
@@ -13,8 +15,10 @@ if (process.env.BROWSER_TEST_PROFILE && path.isAbsolute(process.env.BROWSER_TEST
 }
 const store = require('./store');
 const blocker = require('./adblock');
+const websiteDark=require('./website-dark');
+const darkGuests=new Map();
 let engine;
-let mainWindow, switched = false, rendererReady=false;
+let mainWindow, switched = false, rendererReady=false, restoreOnProfileSwitch=false;
 const pendingLaunchUrls=process.argv.slice(1).map(nav.webUrl).filter(Boolean);
 app.setDesktopName('100browser.desktop');
 const guests = new Map();             // webContents -> immutable owner profile
@@ -168,7 +172,29 @@ function keyboard(contents) {
   });
 }
 function attachGuest(wc,id) {
-  guests.set(wc,id);wc.once('destroyed',()=>guests.delete(wc));
+  guests.set(wc,id);
+  darkGuests.set(wc,websiteDark.attach(wc,()=>store.dataFor(id)?.settings));
+  let iconAbort;
+  function cancelIcon(){iconAbort?.abort();iconAbort=null;}
+  wc.once('destroyed',()=>{cancelIcon();guests.delete(wc);darkGuests.delete(wc);});
+  wc.on('did-start-navigation',(details,_url,_inPlace,_main)=>{
+    if((details.isMainFrame??_main)&&!(details.isSameDocument??_inPlace))cancelIcon();
+  });
+  wc.on('page-favicon-updated',async(_event,urls)=>{
+    if(wc.isDestroyed()||id!==store.activeProfileId)return;
+    const page=wc.getURL();if(!nav.webUrl(page))return;
+    cancelIcon();const request=new AbortController();iconAbort=request;
+    const timer=setTimeout(()=>request.abort(),4500);
+    try{
+      const data=await favicons.fetchIcon(wc.session,id,page,urls,request.signal);
+      if(data&&!request.signal.aborted&&!wc.isDestroyed()&&wc.getURL()===page&&id===store.activeProfileId)
+        send('tabs:favicon',{contentsId:wc.id,page,data});
+    }finally{clearTimeout(timer);if(iconAbort===request)iconAbort=null;}
+  });
+  wc.on('audio-state-changed',event=>{
+    if(!wc.isDestroyed()&&id===store.activeProfileId)
+      send('tabs:audio',{contentsId:wc.id,audible:event.audible===true});
+  });
   keyboard(wc);
   wc.on('will-frame-navigate',details=>{
     if(details.isMainFrame){
@@ -182,7 +208,18 @@ function attachGuest(wc,id) {
   });
   wc.setWindowOpenHandler(({url})=>{if(guests.get(wc)===store.activeProfileId)openTab(url);return {action:'deny'};});
   wc.on('did-navigate',(_e,url)=>store.addHistory(url,wc.getTitle(),id));
-  wc.on('did-navigate-in-page',(_e,url,isMainFrame)=>{if(isMainFrame)store.addHistory(url,wc.getTitle(),id);});
+  wc.on('did-start-navigation',details=>{
+    if(details.isMainFrame && !details.isSameDocument) resetCosmetics(wc,true);
+  });
+  wc.on('did-navigate-in-page',(_e,url,isMainFrame)=>{
+    if(!isMainFrame)return;
+    store.addHistory(url,wc.getTitle(),id);
+    const d=store.dataFor(id);
+    // New SPA route: re-evaluate cosmetic exceptions. The document-start
+    // player hooks survive the route and never need reinjection.
+    resetCosmetics(wc,true);
+    if(d&&engine)wc.send('adblock:refresh',blocker.enabled(d.settings,url));
+  });
   wc.on('page-title-updated',(_e,title)=>{
     const d=store.dataFor(id);if(!d)return;
     for(let i=d.history.length-1;i>=0&&i>=d.history.length-10;i--)if(d.history[i].url===wc.getURL()){
@@ -202,6 +239,58 @@ function attachGuest(wc,id) {
     if(validWindow())Menu.buildFromTemplate(template).popup({window:mainWindow});
   });
 }
+// Synchronous only for the trusted guest's actual YouTube document-start.
+// Never send filter code, account information, or arbitrary page-provided URLs.
+ipcMain.on('adblock:youtube-document',event=>{
+  let allowed=false;
+  try {
+    const wc=event.sender,frame=event.senderFrame,id=guests.get(wc),d=store.dataFor(id);
+    allowed=!!(d && engine && frame && frame===wc.mainFrame && !wc.isDestroyed() &&
+      blocker.youtubeDocument(frame.url) && blocker.enabled(d.settings,frame.url));
+  }catch{}
+  // Electron's setter sends the synchronous reply immediately, exactly once.
+  event.returnValue=allowed;
+});
+
+const cosmeticDocuments=new WeakMap();
+function resetCosmetics(wc,remove=false){
+  const state=cosmeticDocuments.get(wc);
+  cosmeticDocuments.delete(wc);
+  cosmeticTimes.delete(wc);
+  if(remove && state && !wc.isDestroyed())
+    for(const key of state.keys)wc.removeInsertedCSS(key).catch(()=>{});
+}
+function insertCosmetics(wc,frame,url,css,id){
+  if(!css || wc.isDestroyed() || frame!==wc.mainFrame || frame.url!==url)return;
+  let state=cosmeticDocuments.get(wc);
+  if(!state){
+    state={keys:new Set(),seen:new Set()};
+    cosmeticDocuments.set(wc,state);
+  }
+  if(state.seen.has(css) || state.seen.size>=512)return;
+  state.seen.add(css);
+  wc.insertCSS(css,{cssOrigin:'user'}).then(key=>{
+    const d=store.dataFor(id);
+    if(wc.isDestroyed())return;
+    if(cosmeticDocuments.get(wc)!==state || frame!==wc.mainFrame ||
+      frame.url!==url || !d || !blocker.enabled(d.settings,url))
+      wc.removeInsertedCSS(key).catch(()=>{});
+    else state.keys.add(key);
+  }).catch(()=>state.seen.delete(css));
+}
+function refreshAdblockProfile(id,before){
+  const d=store.dataFor(id);
+  if(!d || !engine)return;
+  for(const [wc,owner] of guests){
+    if(owner!==id || wc.isDestroyed())continue;
+    const url=guestTop(wc);
+    const enabled=blocker.enabled(d.settings,url);
+    if(blocker.enabled(before,url)===enabled)continue;
+    resetCosmetics(wc,true);
+    wc.send('adblock:refresh',enabled);
+  }
+}
+
 // Cosmetic queries come from isolated preload, not a main-world bridge.
 // Treat all inputs as hostile, allow only the sender's real page, bound its work.
 const cosmeticTimes=new WeakMap();
@@ -220,7 +309,7 @@ ipcMain.on('adblock:cosmetics',(event,tokens)=>{
       for(const k of ['ids','classes','hrefs'])safe[k]=Array.isArray(tokens[k])?tokens[k].filter(x=>typeof x==='string'&&x.length<=256).slice(0,1500):[];
     }
     const css=blocker.cosmetics(engine,url,d.settings,safe);
-    if(css && !wc.isDestroyed() && frame===wc.mainFrame && frame.url===url) wc.insertCSS(css,{cssOrigin:'user'}).catch(()=>{});
+    insertCosmetics(wc,frame,url,css,id);
   }catch(err){console.warn('Cosmetics skipped:',err.message);}
 });
 function createWindow(){
@@ -268,15 +357,18 @@ on('window:minimize',()=>mainWindow.minimize(),true);
 on('window:maximize-toggle',()=>mainWindow.isMaximized()?mainWindow.unmaximize():mainWindow.maximize(),true);
 on('window:close',()=>mainWindow.close(),true);
 on('window:fullscreen',()=>mainWindow.setFullScreen(!mainWindow.isFullScreen()),true);
+function refreshWebsiteDark(id=store.activeProfileId){for(const [wc,controller] of darkGuests)if(guests.get(wc)===id)controller.refresh();}
 handle('settings:get',()=>store.data.settings);
 handle('settings:set',(_e,patch)=>{
-  const safe=privacy.validatedPatch(patch);
+  const safe=privacy.validatedPatch(patch),adblockBefore={...store.data.settings};
   Object.assign(store.data.settings,safe);store.save();
+  if(Object.hasOwn(safe,'adblockEnabled')||Object.hasOwn(safe,'adblockAllowlist'))refreshAdblockProfile(store.activeProfileId,adblockBefore);
+  if(Object.hasOwn(safe,'websiteDarkMode')||Object.hasOwn(safe,'websiteDarkExceptions'))refreshWebsiteDark();
   if(safe.uiScale!=null&&validWindow())mainWindow.webContents.setZoomFactor(scale(safe.uiScale));
   broadcastAll('settings:changed',store.data.settings);return store.data.settings;
 });
 const profilesPayload=()=>({...store.listProfiles(),partition:activePartition()});
-function reloadForProfile(){switched=true;rendererReady=false;ensureSessionConfigured(store.activeProfileId);store.save();if(validWindow())mainWindow.webContents.reload();}
+function reloadForProfile(){switched=true;rendererReady=false;restoreOnProfileSwitch=true;ensureSessionConfigured(store.activeProfileId);store.save();if(validWindow())mainWindow.webContents.reload();}
 handle('profiles:list',profilesPayload);
 handle('profiles:get-active-partition',activePartition,true);
 handle('profiles:create',(_e,name)=>{store.createProfile(name);broadcastAll('profiles:changed',profilesPayload());return profilesPayload();});
@@ -285,7 +377,7 @@ handle('profiles:set-avatar',(_e,{id,avatar}={})=>{store.setProfileAvatar(id,pri
 handle('profiles:delete',(_e,id)=>{const wasActive=store.activeProfileId===id;if(store.deleteProfile(id)&&wasActive)reloadForProfile();else broadcastAll('profiles:changed',profilesPayload());return profilesPayload();});
 handle('profiles:switch',(_e,id)=>{if(id!==store.activeProfileId&&store.setActiveProfile(id))reloadForProfile();return profilesPayload();});
 handle('history:get',()=>store.data.history.slice().reverse());
-handle('history:clear',()=>{store.data.history=[];store.save();return true;});
+handle('history:clear',()=>{store.data.history=[];store.data.recentlyClosed=[];store.save();notifyRecent();return true;});
 handle('downloads:get',()=>store.data.downloads.slice().reverse());
 handle('downloads:clear',()=>{store.data.downloads=store.data.downloads.filter(d=>d.state==='progressing');store.save();return true;});
 function downloadRecord(id){return store.data.downloads.find(d=>d.id===id || d.path===id);}
@@ -303,41 +395,57 @@ handle('bookmarks:toggle',(_e,{url,title}={})=>{
 });
 handle('bookmarks:remove',(_e,id)=>{store.data.bookmarks=store.data.bookmarks.filter(b=>b.id!==id);store.save();broadcastAll('bookmarks:changed',store.data.bookmarks.slice().reverse());return true;});
 handle('bookmarks:clear',()=>{store.data.bookmarks=[];store.save();broadcastAll('bookmarks:changed',[]);return true;});
-function restoredUrl(u) {
-  // Previous files were absolute source paths: map only known internal filenames to this installation.
-  if(nav.internalPage(u))return nav.guestUrl(u);
-  try {const v=new URL(u);const name=path.basename(v.pathname);if(v.protocol==='file:'&&nav.INTERNAL_NAMES.includes(name))return nav.INTERNAL_URLS[nav.INTERNAL_NAMES.indexOf(name)];}catch{}
-  return nav.webUrl(u);
-}
 handle('session:get-startup-urls',()=>{
-  const {startupMode,customUrl}=store.data.settings;
-  if(startupMode==='restore'&&store.data.lastSession.tabs.length){
-    const urls=[];let activeIndex=0;
-    store.data.lastSession.tabs.forEach((u,i)=>{const dest=restoredUrl(u);if(dest){if(i<=store.data.lastSession.activeIndex)activeIndex=urls.length;urls.push(dest);}});
-    if(urls.length)return {urls,activeIndex};
-  }
-  if(startupMode==='custom'&&customUrl){const url=nav.resolveStart(customUrl);if(url)return {urls:[url],activeIndex:0};}
-  return {urls:[nav.INTERNAL_URLS[0]],activeIndex:0};
+  const result=tabState.startup(store.data.lastSession,store.data.settings,restoreOnProfileSwitch);
+  restoreOnProfileSwitch=false;
+  return result;
 },true);
 on('session:save-tabs',(_e,payload)=>{
   if(switched||!payload||payload.profileId!==store.activeProfileId||!Array.isArray(payload.urls))return;
-  const tabs=payload.urls.slice(0,150).map(restoredUrl).filter(Boolean);
-  if(tabs.length){store.data.lastSession={tabs,activeIndex:Math.min(tabs.length-1,Math.max(0,Number(payload.activeIndex)||0))};store.saveDebounced();}
+  const saved=tabState.normalizedSession(payload.urls,payload.meta,payload.activeIndex);
+  if(saved.tabs.length){store.data.lastSession=saved;store.saveDebounced();}
+},true);
+function notifyRecent(){send('tabs:recent-changed',store.data.recentlyClosed);}
+on('tabs:remember-closed',(_e,payload)=>{
+  if(switched||payload?.profileId!==store.activeProfileId)return;
+  const item=tabState.recentRecord(payload.tab,{newId:true});if(!item)return;
+  store.data.recentlyClosed.unshift(item);
+  store.data.recentlyClosed=store.data.recentlyClosed.slice(0,tabState.MAX_RECENT);
+  store.saveDebounced();notifyRecent();
+},true);
+handle('tabs:recent-get',(_e,profileId)=>profileId===store.activeProfileId?store.data.recentlyClosed:[],true);
+handle('tabs:recent-take',(_e,{id,profileId}={})=>{
+  if(switched||profileId!==store.activeProfileId)return null;
+  const list=store.data.recentlyClosed;
+  const index=id==null?0:list.findIndex(r=>r.id===id);
+  if(index<0||index>=list.length)return null;
+  const [item]=list.splice(index,1);store.saveDebounced();notifyRecent();return item;
+},true);
+handle('tabs:recent-clear',(_e,profileId)=>{
+  if(profileId!==store.activeProfileId)return false;
+  store.data.recentlyClosed=[];store.saveDebounced();notifyRecent();return true;
 },true);
 handle('privacy:clear-browsing-data',async()=>{const ses=ensureSessionConfigured(store.activeProfileId);await ses.clearCache();await ses.clearStorageData();return true;});
 handle('adblock:get-count',activeCount);
 handle('adblock:site-state',(_e,url)=>({enabled:!!engine&&blocker.enabled(store.data.settings,url),available:!!engine}),true);
 handle('adblock:toggle-site',(_e,url)=>{
   const host=nav.hostKey(url);if(!nav.webUrl(url)||!host)return false;
-  const s=store.data.settings;
+  const s=store.data.settings,adblockBefore={...s};
   if(s.adblockEnabled===false)s.adblockEnabled=true;
   else {
     const matched=(s.adblockAllowlist||[]).filter(h=>host===h||host.endsWith('.'+h));
     if(matched.length)s.adblockAllowlist=s.adblockAllowlist.filter(h=>!matched.includes(h));
     else s.adblockAllowlist=[...(s.adblockAllowlist||[]),host];
   }
-  store.save();broadcastAll('settings:changed',s);
+  store.save();refreshAdblockProfile(store.activeProfileId,adblockBefore);broadcastAll('settings:changed',s);
   return blocker.enabled(s,url);
+},true);
+handle('dark:site-state',(_e,url)=>websiteDark.siteState(store.data.settings,url),true);
+handle('dark:toggle-site',(_e,url)=>{
+  if(!websiteDark.siteState(store.data.settings,url).available)return false;
+  const s=store.data.settings,enabled=websiteDark.toggleSite(s,url);
+  store.save();refreshWebsiteDark();broadcastAll('settings:changed',s);
+  return enabled;
 },true);
 handle('app:get-version',()=>app.getVersion());
 handle('app:get-electron-version',()=>process.versions.electron);

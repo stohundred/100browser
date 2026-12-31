@@ -2,6 +2,9 @@ const tabstrip = document.getElementById('tabstrip');
 const tabItems=document.getElementById('tabItems');
 tabItems.addEventListener('wheel',e=>{if(tabItems.scrollWidth>tabItems.clientWidth){e.preventDefault();tabItems.scrollLeft+=e.deltaY||e.deltaX;}},{passive:false});
 const newTabBtn = document.getElementById('newTabBtn');
+const recentTabsBtn=document.getElementById('recentTabsBtn');
+const tabPopup=document.getElementById('tabPopup');
+
 const viewport = document.getElementById('viewport');
 const urlbar = document.getElementById('urlbar');
 const urlicon = document.getElementById('urlicon');
@@ -13,14 +16,15 @@ const historyBtn = document.getElementById('historyBtn');
 const downloadsBtn = document.getElementById('downloadsBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 const bookmarksBtn = document.getElementById('bookmarksBtn');
-const starBtn = document.getElementById('starBtn');
+const starBtn=document.getElementById('starBtn');
+const siteDarkBtn=document.getElementById('siteDarkBtn');
 const bookmarksBar = document.getElementById('bookmarksBar');
 
 let tabs = [];
 let activeId = null;
 let tabCounter = 0, restoring=true, activeProfileId='default';
-const closedTabs=[];
-let starRevision=0, shieldRevision=0;
+let popupMode='',recentRecords=[],recentRequest=0,reopening=false;
+let starRevision=0, shieldRevision=0,darkRevision=0;
 let currentSettings = { searchEngine: 'google', customSearchUrl: '', uiScale: 1 };
 let tabPartition = 'persist:100browser-default'; // перезаписывается активным профилем при старте
 
@@ -55,8 +59,8 @@ function buildSearchUrl(query) {
 }
 
 function safeUrl(raw){try{const u=new URL(raw);return ['http:','https:'].includes(u.protocol)&&u.hostname&&!u.username&&!u.password?u.href:(isInternal(u.href)?u.href:null);}catch{return null;}}
-function getTabUrl(tab){try{return tab.webview.getURL()||tab.url||HOME;}catch{return tab.url||HOME;}}
-function navigate(tab,url){const target=safeUrl(url);if(!tab||!target)return;tab.url=target;try{tab.webview.loadURL(target).catch(()=>{});}catch{}scheduleSessionSave();}
+function getTabUrl(tab){try{return safeUrl(tab.webview.getURL())||tab.url||HOME;}catch{return tab.url||HOME;}}
+function navigate(tab,url){const target=safeUrl(url);if(!tab||!target)return;tab.pendingUrl=target;tab.url=target;try{tab.webview.loadURL(target).catch(()=>{});}catch{}scheduleSessionSave();}
 function resolveInput(raw) {
   const v = raw.trim();
   if (!v) return HOME;
@@ -72,75 +76,213 @@ function resolveInput(raw) {
   return safeUrl(buildSearchUrl(v)) || 'https://www.google.com/search?q='+encodeURIComponent(v);
 }
 
-function createTab(url = HOME,select=true) {
+function tabMeta(tab){return {pinned:tab.pinned,muted:tab.muted,title:tab.title};}
+function renderTabAudio(tab) {
+  const btn=tab.tabEl.querySelector('.tab-audio');
+  btn.hidden=!(tab.muted||tab.audible);
+  btn.innerHTML=window.ICONS.get(tab.muted?'mute':'volume');
+  btn.title=window.I18N.t(tab.muted?'tabs.unmute':'tabs.mute');
+  btn.setAttribute('aria-label',btn.title);
+  btn.setAttribute('aria-pressed',String(tab.muted));
+  tab.tabEl.classList.toggle('muted',tab.muted);
+  tab.tabEl.classList.toggle('audible',tab.audible);
+}
+function renderTabIcon(tab) {
+  const el=tab.tabEl.querySelector('.tab-favicon');el.replaceChildren();
+  const url=tab.faviconPage||tab.url||HOME;
+  if(tab.favicon) {
+    const img=document.createElement('img');img.alt='';img.src=tab.favicon;
+    img.addEventListener('error',()=>{ if(tab.favicon===img.src){tab.favicon=null;renderTabIcon(tab);} },{once:true});
+    el.appendChild(img);return;
+  }
+  const icon=url===HOME?'home':url===SETTINGS_URL?'settings':url===BOOKMARKS_URL?'bookmarks':
+      url===HISTORY_URL?'history':url===DOWNLOADS_URL?'download':'globe';
+  el.innerHTML=window.ICONS.get(icon);
+}
+function updateTabLabel(tab,title) {
+  if(typeof title==='string'&&title.trim())tab.title=title.slice(0,512);
+  tab.tabEl.querySelector('.tab-title').textContent=tab.title;
+  tab.tabEl.title=tab.title+(tab.pinned?' · '+window.I18N.t('tabs.pinned'):'');
+  tab.tabEl.setAttribute('aria-label',tab.title);
+}
+function tellTabVisibility(tab){
+  try{if(isInternal(getTabUrl(tab)))tab.webview.send('tabs:visibility',tab.id===activeId&&!document.hidden);}catch{}
+}
+function updateAudioMuted(tab) {
+  try{tab.webview.setAudioMuted(tab.muted);}catch{}
+  renderTabAudio(tab);
+}
+function toggleMute(tab) {
+  if(!tab)return;
+  tab.muted=!tab.muted;updateAudioMuted(tab);scheduleSessionSave();
+}
+function slotFor(pinned,index) {
+  const n=tabs.filter(t=>t.pinned).length;
+  return pinned?Math.max(0,Math.min(n,Number.isInteger(index)?index:n)):
+      Math.max(n,Math.min(tabs.length,Number.isInteger(index)?index:tabs.length));
+}
+function insertTab(tab,index) {
+  const at=slotFor(tab.pinned,index);
+  tabs.splice(at,0,tab);
+  tabItems.insertBefore(tab.tabEl,tabs[at+1]?.tabEl||null);
+  tab.tabEl.classList.toggle('pinned',tab.pinned);
+}
+function togglePin(tab) {
+  if(!tab)return;
+  tabs.splice(tabs.indexOf(tab),1);tab.pinned=!tab.pinned;
+  // Unpinned tabs return immediately after the pinned group.
+  insertTab(tab,tabs.filter(t=>t.pinned).length);
+  updateTabLabel(tab,tab.title);
+  tab.tabEl.scrollIntoView({block:'nearest',inline:'nearest'});scheduleSessionSave();
+}
+function createTab(url = HOME,select=true,metadata={},index) {
   url=safeUrl(url)||HOME;
-  if(tabs.length>=150)return activeTab();
-  const id = 'tab-' + (++tabCounter);
-
-  const tabEl = document.createElement('div');
-  tabEl.className = 'tab entering';
-  tabEl.dataset.id = id;
-  const newTabLabel = window.I18N.t('chrome.newtab');
-  tabEl.innerHTML = `<span class="tab-favicon"></span><span class="tab-title">${newTabLabel}</span><span class="tab-close" data-icon="close"></span>`;
+  if(tabs.length>=150)return null;
+  const id='tab-'+(++tabCounter);
+  const tabEl=document.createElement('div');
+  tabEl.className='tab entering';
+  tabEl.dataset.id=id;tabEl.tabIndex=0;tabEl.setAttribute('role','tab');
+  tabEl.innerHTML='<span class="tab-favicon"></span><span class="tab-title"></span><button class="tab-audio" type="button" hidden></button><button class="tab-close" type="button" data-icon="close"></button>';
   window.ICONS.hydrate(tabEl);
-  tabEl.setAttribute('role','tab');
+  const webview=document.createElement('webview');
+  webview.setAttribute('partition',tabPartition);
+  webview.setAttribute('allowpopups','');
+  webview.setAttribute('src',url);
+  const tab={id,tabEl,webview,url,title:typeof metadata?.title==='string'&&metadata.title?metadata.title:window.I18N.t('chrome.newtab'),pinned:metadata?.pinned===true,muted:metadata?.muted===true,audible:false,favicon:null,faviconPage:url};
+  insertTab(tab,index);updateTabLabel(tab,tab.title);renderTabIcon(tab);renderTabAudio(tab);
+  tabEl.querySelector('.tab-close').title=window.I18N.t('tabs.close');
   tabEl.addEventListener('auxclick',e=>{if(e.button===1){e.preventDefault();closeTab(id);}});
-  tabEl.addEventListener('click', (e) => {
-    if (e.target.classList.contains('tab-close')) return;
-    switchTab(id);
+  tabEl.addEventListener('click',e=>{if(!e.target.closest('.tab-close,.tab-audio'))switchTab(id);});
+  tabEl.addEventListener('keydown',e=>{if(e.target!==tabEl)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();switchTab(id);}if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();const r=tabEl.getBoundingClientRect();openTabMenu(tab,r.left,r.bottom+2);}});
+  tabEl.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();openTabMenu(tab,e.clientX,e.clientY);});
+  tabEl.querySelector('.tab-close').addEventListener('click',e=>{e.stopPropagation();closeTab(id);});
+  tabEl.querySelector('.tab-audio').addEventListener('click',e=>{e.stopPropagation();toggleMute(tab);});
+  requestAnimationFrame(()=>tabEl.classList.remove('entering'));
+  function syncPage(resetPending=true) {
+    tab.url=getTabUrl(tab);if(resetPending)delete tab.pendingUrl;
+    if(tab.faviconPage!==tab.url){tab.faviconPage=tab.url;tab.favicon=null;renderTabIcon(tab);}
+    updateChromeIfActive(tab,tab.url);scheduleSessionSave();
+  }
+  webview.addEventListener('did-attach',()=>updateAudioMuted(tab));
+  webview.addEventListener('page-title-updated',e=>{updateTabLabel(tab,e.title);scheduleSessionSave();});
+  webview.addEventListener('did-start-navigation',e=>{
+    if(e.isMainFrame&&!e.isInPlace){tab.favicon=null;tab.faviconPage=safeUrl(e.url)||tab.url;renderTabIcon(tab);}
   });
-  tabEl.querySelector('.tab-close').addEventListener('click', (e) => {
-    e.stopPropagation();
-    closeTab(id);
+  webview.addEventListener('dom-ready',()=>{
+    try{webview.setZoomFactor(isInternal(getTabUrl(tab))?currentSettings.uiScale||1:1);}catch{}
+    updateAudioMuted(tab);syncPage();tellTabVisibility(tab);
   });
-  tabItems.appendChild(tabEl);
-  requestAnimationFrame(() => tabEl.classList.remove('entering'));
-
-  const webview = document.createElement('webview');
-  webview.setAttribute('partition', tabPartition);
-  webview.setAttribute('allowpopups', '');
-  webview.setAttribute('src', url);
-  viewport.appendChild(webview);
-
-  const tab = { id, tabEl, webview, url, title: window.I18N.t('chrome.newtab') };
-  tabs.push(tab);
-
-  webview.addEventListener('page-title-updated', (e) => {
-    tab.title = e.title;
-    tabEl.querySelector('.tab-title').textContent = e.title;
-    tabEl.title=e.title;
-  });
-
-  // Масштаб UI применяем к содержимому вкладки, как только webview готов.
-  webview.addEventListener('dom-ready', () => {
-    try { webview.setZoomFactor(isInternal(getTabUrl(tab)) ? currentSettings.uiScale || 1 : 1); } catch {}
-    tab.url=getTabUrl(tab);updateChromeIfActive(tab,tab.url);scheduleSessionSave();
-  });
-
-  webview.addEventListener('did-navigate', (e) => { tab.url=safeUrl(e.url)||getTabUrl(tab); updateChromeIfActive(tab,tab.url); scheduleSessionSave(); });
-  webview.addEventListener('did-navigate-in-page', (e) => { if(e.isMainFrame){tab.url=safeUrl(e.url)||getTabUrl(tab);updateChromeIfActive(tab,tab.url);scheduleSessionSave();} });
-  webview.addEventListener('did-fail-load', e=>{
+  webview.addEventListener('did-navigate',()=>syncPage());
+  webview.addEventListener('did-navigate-in-page',e=>{if(e.isMainFrame){tab.url=getTabUrl(tab);tab.faviconPage=tab.url;updateChromeIfActive(tab,tab.url);scheduleSessionSave();}});
+  webview.addEventListener('did-fail-load',e=>{
     if(!e.isMainFrame||e.errorCode===-3)return;
-    tab.title=window.I18N.t('chrome.newtab')+' · '+e.errorDescription;
-    tabEl.querySelector('.tab-title').textContent=tab.title;
+    delete tab.pendingUrl;
+    updateTabLabel(tab,window.I18N.t('chrome.newtab')+' · '+e.errorDescription);
     if(tab.id===activeId){reloadBtn.classList.remove('spinning');updateNavButtons(tab);}
   });
-  webview.addEventListener('did-start-loading', () => { if (tab.id === activeId) reloadBtn.classList.add('spinning'); });
-  webview.addEventListener('did-stop-loading', () => {
-    if(tab.id===activeId){reloadBtn.classList.remove('spinning');tab.url=getTabUrl(tab);updateChromeIfActive(tab,tab.url);scheduleSessionSave();}
+  webview.addEventListener('did-start-loading',()=>{if(tab.id===activeId)reloadBtn.classList.add('spinning');});
+  webview.addEventListener('did-stop-loading',()=>{
+    if(tab.id===activeId)reloadBtn.classList.remove('spinning');
+    syncPage();
   });
-
+  viewport.appendChild(webview);
   if(select)switchTab(id);
   scheduleSessionSave();
   return tab;
 }
+function findContentsTab(contentsId){return tabs.find(tab=>{try{return tab.webview.getWebContentsId()===contentsId;}catch{return false;}});}
+window.kbrowser.onTabFavicon(({contentsId,page,data})=>{
+  const tab=findContentsTab(contentsId);
+  if(!tab||getTabUrl(tab)!==page||!/^data:image\/(png|jpeg|gif|webp|x-icon);base64,/.test(data||''))return;
+  tab.favicon=data;tab.faviconPage=page;renderTabIcon(tab);
+});
+window.kbrowser.onTabAudio(({contentsId,audible})=>{
+  const tab=findContentsTab(contentsId);if(!tab)return;tab.audible=audible===true;renderTabAudio(tab);
+});
 
+function closePopup() {
+  popupMode='';recentRequest++;tabPopup.hidden=true;tabPopup.replaceChildren();
+  recentTabsBtn.setAttribute('aria-expanded','false');
+}
+function placePopup(x,y) {
+  tabPopup.hidden=false;
+  const w=tabPopup.offsetWidth,h=tabPopup.offsetHeight;
+  tabPopup.style.left=Math.max(8,Math.min(x,innerWidth-w-8))+'px';
+  tabPopup.style.top=Math.max(8,Math.min(y,innerHeight-h-8))+'px';
+}
+function menuAction(icon,label,task,shortcut) {
+  const button=document.createElement('button');button.className='tab-menu-item';button.type='button';
+  const glyph=document.createElement('span');glyph.className='menu-icon';glyph.innerHTML=window.ICONS.get(icon);
+  const text=document.createElement('span');text.className='menu-label';text.textContent=label;
+  button.append(glyph,text);
+  if(shortcut){const k=document.createElement('kbd');k.textContent=shortcut;button.append(k);}
+  button.addEventListener('click',e=>{e.stopPropagation();closePopup();task();});
+  return button;
+}
+function openTabMenu(tab,x,y) {
+  closePopup();popupMode='tab';
+  tabPopup.className='tab-popup';
+  tabPopup.append(menuAction(tab.pinned?'unpin':'pin',window.I18N.t(tab.pinned?'tabs.unpin':'tabs.pin'),()=>togglePin(tab)));
+  tabPopup.append(menuAction(tab.muted?'volume':'mute',window.I18N.t(tab.muted?'tabs.unmute':'tabs.mute'),()=>toggleMute(tab)));
+  tabPopup.append(menuAction('restore',window.I18N.t('tabs.reopen'),()=>reopenTab(),'Ctrl+Shift+T'));
+  tabPopup.append(document.createElement('hr'));
+  tabPopup.append(menuAction('close',window.I18N.t('tabs.close'),()=>closeTab(tab.id),'Ctrl+W'));
+  placePopup(x,y);tabPopup.querySelector('button')?.focus({preventScroll:true});
+}
+async function reopenTab(id) {
+  if(reopening||tabs.length>=150||restoring)return;
+  reopening=true;
+  try{
+    const item=await window.kbrowser.takeClosed(id,activeProfileId);
+    if(item)createTab(item.url,true,item,item.index);
+  }catch{}finally{reopening=false;}
+}
+function drawRecent() {
+  if(popupMode!=='recent')return;
+  tabPopup.replaceChildren();
+  const head=document.createElement('div');head.className='recent-heading';
+  const title=document.createElement('strong');title.textContent=window.I18N.t('tabs.recent');
+  const clear=document.createElement('button');clear.className='recent-clear';clear.type='button';
+  clear.textContent=window.I18N.t('tabs.clearRecent');clear.disabled=!recentRecords.length;
+  clear.addEventListener('click',async e=>{e.stopPropagation();await window.kbrowser.clearClosed(activeProfileId);});
+  head.append(title,clear);tabPopup.append(head);
+  if(!recentRecords.length){const msg=document.createElement('p');msg.className='recent-empty';msg.textContent=window.I18N.t('tabs.recentEmpty');tabPopup.append(msg);}
+  else for(const item of recentRecords){
+    const row=document.createElement('button');row.type='button';row.className='recent-row';
+    const glyph=document.createElement('span');glyph.className='menu-icon';glyph.innerHTML=window.ICONS.get(item.pinned?'pin':item.muted?'mute':'globe');
+    const details=document.createElement('span');details.className='recent-text';
+    const name=document.createElement('span');name.className='recent-title';name.textContent=item.title||item.url;
+    const host=document.createElement('span');host.className='recent-url';try{const u=new URL(item.url);host.textContent=isInternal(item.url)?window.I18N.t('tabs.internal'):u.hostname+u.pathname;}catch{host.textContent='';}
+    details.append(name,host);row.append(glyph,details);
+    row.addEventListener('click',e=>{e.stopPropagation();closePopup();reopenTab(item.id);});tabPopup.append(row);
+  }
+  const r=recentTabsBtn.getBoundingClientRect();placePopup(r.left,r.bottom+4);
+}
+recentTabsBtn.addEventListener('click',async e=>{
+  e.stopPropagation();
+  if(popupMode==='recent'){closePopup();return;}
+  closePopup();popupMode='recent';tabPopup.className='tab-popup tab-recent-popup';recentRecords=[];drawRecent();
+  recentTabsBtn.setAttribute('aria-expanded','true');
+  const request=++recentRequest;
+  try{const list=await window.kbrowser.recentTabs(activeProfileId);if(popupMode==='recent'&&request===recentRequest){recentRecords=Array.isArray(list)?list:[];drawRecent();tabPopup.querySelector('button:not(:disabled)')?.focus({preventScroll:true});}}catch{}
+});
+window.kbrowser.onRecentChanged(list=>{recentRecords=Array.isArray(list)?list:[];drawRecent();});
+document.addEventListener('pointerdown',e=>{if(!tabPopup.contains(e.target)&&!recentTabsBtn.contains(e.target))closePopup();});
+window.addEventListener('resize',closePopup);
+tabPopup.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();closePopup();return;}
+  if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+  const buttons=[...tabPopup.querySelectorAll('button:not(:disabled)')];if(!buttons.length)return;
+  const i=buttons.indexOf(document.activeElement);
+  const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length;
+  e.preventDefault();buttons[next].focus();
+});
 function updateChromeIfActive(tab, url) {
   if (tab.id !== activeId) return;
   if(document.activeElement!==urlbar||!urlbar.dataset.editing)urlbar.value = isInternal(url) ? '' : url;
   urlicon.innerHTML = window.ICONS.get(isInternal(url)?'home':url.startsWith('https://')?'lock':'unlock');
   updateNavButtons(tab);
-  refreshStar(url);refreshShield(url);
+  refreshStar(url);refreshShield(url);refreshSiteDark(url);
 }
 
 function updateNavButtons(tab) {
@@ -162,6 +304,7 @@ function switchTab(id) {
     t.tabEl.classList.toggle('active', isActive);
     t.tabEl.setAttribute('aria-selected',String(isActive));
     t.webview.classList.toggle('active', isActive);
+    tellTabVisibility(t);
   }
   const tab = tabs.find(t => t.id === id);
   if (tab) {
@@ -170,7 +313,7 @@ function switchTab(id) {
     delete urlbar.dataset.editing;
     urlbar.value=isInternal(url)?'':url;
     urlicon.innerHTML=window.ICONS.get(isInternal(url)?'home':url.startsWith('https://')?'lock':'unlock');
-    updateNavButtons(tab);refreshStar(url);refreshShield(url);
+    updateNavButtons(tab);refreshStar(url);refreshShield(url);refreshSiteDark(url);
     try{reloadBtn.classList.toggle('spinning',tab.webview.isLoading());}catch{reloadBtn.classList.remove('spinning');}
     scheduleSessionSave();
   }
@@ -180,7 +323,7 @@ function closeTab(id) {
   const idx = tabs.findIndex(t => t.id === id);
   if (idx === -1) return;
   const [tab] = tabs.splice(idx, 1);
-  closedTabs.push(getTabUrl(tab));if(closedTabs.length>30)closedTabs.shift();
+  window.kbrowser.rememberClosed({profileId:activeProfileId,tab:{url:tab.pendingUrl||getTabUrl(tab),index:idx,...tabMeta(tab)}});
 
   tab.tabEl.classList.add('leaving');
   setTimeout(() => tab.tabEl.remove(), 160);
@@ -210,9 +353,10 @@ function openOrFocus(url) {
 // --- Сохранение сессии (для восстановления вкладок при следующем запуске) ---
 function scheduleSessionSave() {
   if(restoring||!activeId)return;
-  window.kbrowser.saveSessionTabs({profileId:activeProfileId,urls:tabs.map(getTabUrl),activeIndex:tabs.findIndex(t=>t.id===activeId)});
+  window.kbrowser.saveSessionTabs({profileId:activeProfileId,urls:tabs.map(t=>t.pendingUrl||getTabUrl(t)),meta:tabs.map(tabMeta),activeIndex:tabs.findIndex(t=>t.id===activeId)});
 }
 window.addEventListener('pagehide',scheduleSessionSave);
+document.addEventListener('visibilitychange',()=>tabs.forEach(tellTabVisibility));
 
 // --- Навигация ---
 urlbar.addEventListener('keydown', (e) => {
@@ -227,11 +371,10 @@ urlbar.addEventListener('focus', () => urlbar.select());
 urlbar.addEventListener('input',()=>urlbar.dataset.editing='1');
 urlbar.addEventListener('blur',()=>{delete urlbar.dataset.editing;});
 
-backBtn.addEventListener('click', () => activeTab().webview.goBack());
-fwdBtn.addEventListener('click', () => activeTab().webview.goForward());
+backBtn.addEventListener('click',()=>{try{activeTab()?.webview.goBack();}catch{}});
+fwdBtn.addEventListener('click',()=>{try{activeTab()?.webview.goForward();}catch{}});
 reloadBtn.addEventListener('click', () => {
-  const wv = activeTab().webview;
-  wv.isLoading() ? wv.stop() : wv.reload();
+  try{const wv=activeTab()?.webview;if(wv)wv.isLoading()?wv.stop():wv.reload();}catch{}
 });
 homeBtn.addEventListener('click', () => navigate(activeTab(),HOME));
 
@@ -337,6 +480,27 @@ async function refreshShield(url=activeUrl()) {
     shield.title=window.I18N.t(state.enabled?'chrome.shieldOn':'chrome.shieldOff');
   } catch {}
 }
+async function refreshSiteDark(url=activeUrl()){
+  const revision=++darkRevision;
+  const usable=!!url&&!isInternal(url);
+  siteDarkBtn.disabled=!usable;siteDarkBtn.classList.remove('enabled');siteDarkBtn.innerHTML=window.ICONS.get('moon');
+  siteDarkBtn.setAttribute('aria-pressed','false');
+  siteDarkBtn.title=window.I18N.t('dark.globalOff');
+  if(!usable)return;
+  try{
+    const state=await window.kbrowser.getSiteDarkState(url);
+    if(revision!==darkRevision)return;
+    siteDarkBtn.disabled=!state.available;
+    siteDarkBtn.classList.toggle('enabled',!!state.enabled);
+    siteDarkBtn.innerHTML=window.ICONS.get(state.enabled?'moon':'sun');
+    siteDarkBtn.setAttribute('aria-pressed',String(!!state.enabled));
+    siteDarkBtn.title=window.I18N.t(state.enabled?'dark.siteOn':currentSettings.websiteDarkMode?'dark.siteOff':'dark.globalOff');
+  }catch{siteDarkBtn.disabled=true;}
+}
+siteDarkBtn.addEventListener('click',async()=>{
+  const url=activeUrl();if(!url||isInternal(url)||siteDarkBtn.disabled)return;
+  try{await window.kbrowser.toggleSiteDark(url);await refreshSiteDark(url);}catch{}
+});
 shield.addEventListener('click',async()=>{
   const tab=activeTab(),url=activeUrl();
   if(!tab||!url||isInternal(url))return;
@@ -358,11 +522,11 @@ refreshDownloads();
 
 // Shortcuts are handled by the main process in both host and guest, so they
 // remain active while a site is focused. No duplicate renderer key-down handler.
-window.kbrowser.onTabCommand(({action,param})=>{
+function runTabCommand({action,param}){
   const tab=activeTab(),idx=tabs.indexOf(tab);
   switch(action){
     case 'new':createTab();urlbar.focus();break;
-    case 'reopen':if(closedTabs.length)createTab(closedTabs.pop());break;
+    case 'reopen':reopenTab();break;
     case 'close':if(tab)closeTab(tab.id);break;
     case 'address':urlbar.focus();urlbar.select();break;
     case 'reload':reloadBtn.click();break;
@@ -376,8 +540,25 @@ window.kbrowser.onTabCommand(({action,param})=>{
     case 'forward':if(!fwdBtn.disabled)fwdBtn.click();break;
     case 'fullscreen':window.kbrowser.fullscreen();break;
   }
+}
+window.kbrowser.onTabCommand(runTabCommand);
+window.addEventListener('keydown',e=>{
+  if(e.repeat || e.defaultPrevented)return;
+  const key=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;
+  let action,param;
+  if(mod) {
+    if(key==='t')action=e.shiftKey?'reopen':'new';
+    else if(key==='w')action='close';else if(key==='l')action='address';
+    else if(key==='r')action='reload';else if(key==='tab')action=e.shiftKey?'prev':'next';
+    else if(/^[1-9]$/.test(key)){action='select';param=+key;}
+    else if(key==='h')action='history';else if(key==='j')action='downloads';else if(key==='d')action='bookmark';
+  }else if(e.altKey&&key==='arrowleft')action='back';
+  else if(e.altKey&&key==='arrowright')action='forward';
+  else if(key==='f5')action='reload';else if(key==='f11')action='fullscreen';
+  if(action){e.preventDefault();runTabCommand({action,param});}
 });
-window.addEventListener('keydown',e=>{if(e.key==='Escape'){closeProfileMenu();if(document.activeElement===urlbar){delete urlbar.dataset.editing;urlbar.value=isInternal(activeUrl())?'':activeUrl();urlbar.blur();}}});
+
+window.addEventListener('keydown',e=>{if(e.key==='Escape'){closePopup();closeProfileMenu();if(document.activeElement===urlbar){delete urlbar.dataset.editing;urlbar.value=isInternal(activeUrl())?'':activeUrl();urlbar.blur();}}});
 
 // --- window.open()/target=_blank/редиректы: главный процесс просит открыть новую вкладку ---
 if (window.kbrowser.onOpenNewTab) {
@@ -474,7 +655,7 @@ function applySettingsToUI(settings) {
 }
 
 if (window.kbrowser.onSettingsChanged) {
-  window.kbrowser.onSettingsChanged(settings=>{applySettingsToUI(settings);refreshShield();});
+  window.kbrowser.onSettingsChanged(settings=>{applySettingsToUI(settings);refreshShield();refreshSiteDark();});
 }
 
 // --- Старт: открываем вкладки согласно настройке (домашняя / прошлая сессия / заданный урл) ---
@@ -496,7 +677,7 @@ if (window.kbrowser.onSettingsChanged) {
   let startup;
   try{startup=await window.kbrowser.getStartupUrls(HOME);}catch{}
   const urls=Array.isArray(startup?.urls)&&startup.urls.length?startup.urls:[HOME];
-  urls.slice(0,150).forEach(u=>createTab(u,false));
+  urls.slice(0,150).forEach((u,i)=>createTab(u,false,startup?.meta?.[i]||{}));
   restoring=false;
   switchTab((tabs[Math.max(0,Math.min(tabs.length-1,startup?.activeIndex||0))]||tabs[0]).id);
   try{shieldCount.textContent=await window.kbrowser.getAdblockCount();}catch{}
