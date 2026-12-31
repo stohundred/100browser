@@ -89,9 +89,7 @@ try{
  await navigate(c,light);await until(()=>active(c,'document.querySelector("#bitmap").complete && document.querySelector("#bitmap").naturalWidth===1 && document.querySelector("#video").readyState>=2'),'media');
  const before=await pixelWait(light,'01-light',p=>avg(p[0])>240&&p[1][0]>200&&p[2][1]>150);
  assert.deepEqual(await state(c,light),{available:true,enabled:false});
- await until(()=>c.ev('!document.getElementById("siteDarkBtn").disabled'),'site moon ready');
- await c.ev('document.getElementById("siteDarkBtn").click();true');
- await until(async()=> (await state(c,light)).enabled,'site moon enables mode');
+ assert.equal(await toggle(c,light),true);
  const after=await pixelWait(light,'02-dark',p=>avg(p[0])<60);
  assert.ok(dist(before[1],after[1])<=3,'image non-inverted '+JSON.stringify([before[1],after[1]]));
  assert.ok(dist(before[2],after[2])<=3,'video non-inverted '+JSON.stringify([before[2],after[2]]));

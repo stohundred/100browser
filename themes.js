@@ -295,9 +295,10 @@
       const r = Math.min(20, Math.max(4, Number(s.cornerRadius) || 12));
       root.style.setProperty('--radius', r + 'px');
     }
-    const VALID_BG = ['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
+    const VALID_BG = window.BackgroundScenes?.ids || ['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
     const bg = VALID_BG.includes(s.bgStyle) ? s.bgStyle : 'aurora';
     root.dataset.bg = bg;
+    window.BackgroundScenes?.apply(bg);
     root.classList.toggle('no-aurora',s.animatedBg===false);
     root.classList.toggle('reduce-motion',s.reduceMotion===true);
     root.dataset.appearance=['glass','minimal','retro','winter'].includes(s.appearanceStyle)?s.appearanceStyle:'glass';
@@ -315,12 +316,14 @@
   }
 
   window.THEMES = THEMES;
-  window.BACKGROUNDS=['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
+  window.BACKGROUNDS=window.BackgroundScenes?.ids || ['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
   window.APPEARANCE_STYLES=['glass','minimal','retro','winter'];
   window.applyTheme = applyTheme;
   window.applyFontWeight = applyFontWeight;
   window.applyVisuals = applyVisuals;
   const updateVisibility=()=>document.documentElement.classList.toggle('document-hidden',document.hidden);
   document.addEventListener('visibilitychange',updateVisibility);updateVisibility();
+  // All trusted internal pages, not only the New Tab, must stop hidden previews.
+  window.kbrowser?.onTabVisibility?.(visible=>document.documentElement.classList.toggle('tab-hidden',!visible));
 
 })();

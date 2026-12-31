@@ -41,39 +41,13 @@ function isInternal(url) {
   try {const u=new URL(url);u.hash='';u.search='';return u.href===HOME||INTERNAL_URLS.has(u.href);}catch{return false;}
 }
 
-const SEARCH_TEMPLATES = {
-  google: 'https://www.google.com/search?q=%s',
-  duckduckgo: 'https://duckduckgo.com/?q=%s',
-  bing: 'https://www.bing.com/search?q=%s'
-};
-
-function buildSearchUrl(query) {
-  const engine = currentSettings.searchEngine || 'google';
-  let template;
-  if (engine === 'custom' && currentSettings.customSearchUrl) {
-    template = currentSettings.customSearchUrl;
-  } else {
-    template = SEARCH_TEMPLATES[engine] || SEARCH_TEMPLATES.google;
-  }
-  return template.includes('%s') ? template.replace('%s', encodeURIComponent(query)) : template + encodeURIComponent(query);
-}
-
 function safeUrl(raw){try{const u=new URL(raw);return ['http:','https:'].includes(u.protocol)&&u.hostname&&!u.username&&!u.password?u.href:(isInternal(u.href)?u.href:null);}catch{return null;}}
 function getTabUrl(tab){try{return safeUrl(tab.webview.getURL())||tab.url||HOME;}catch{return tab.url||HOME;}}
 function navigate(tab,url){const target=safeUrl(url);if(!tab||!target)return;tab.pendingUrl=target;tab.url=target;try{tab.webview.loadURL(target).catch(()=>{});}catch{}scheduleSessionSave();}
 function resolveInput(raw) {
-  const v = raw.trim();
-  if (!v) return HOME;
-  if (v === HOME) return HOME;
-  const direct=safeUrl(v);
-  if(direct)return direct;
-  if(!/\s/.test(v)&&(/^(?:localhost|\d{1,3}(?:\.\d{1,3}){3}|\[[\da-f:]+\])(?::\d+)?(?:[/?#]|$)/i.test(v))) {
-    const local=safeUrl('http://'+v);if(local)return local;
-  }
-  if(!/\s/.test(v)&&/^[^/:?#]+\.[^/:?#]+(?::\d+)?(?:[/?#]|$)/.test(v)){
-    const site=safeUrl('https://'+v);if(site)return site;
-  }
-  return safeUrl(buildSearchUrl(v)) || 'https://www.google.com/search?q='+encodeURIComponent(v);
+  const v=raw.trim();
+  if(!v)return HOME;
+  return safeUrl(v)||window.BrowserSearch.resolve(v,currentSettings)||HOME;
 }
 
 function tabMeta(tab){return {pinned:tab.pinned,muted:tab.muted,title:tab.title};}
@@ -203,6 +177,7 @@ window.kbrowser.onTabAudio(({contentsId,audible})=>{
 function closePopup() {
   popupMode='';recentRequest++;tabPopup.hidden=true;tabPopup.replaceChildren();
   recentTabsBtn.setAttribute('aria-expanded','false');
+  siteDarkBtn.setAttribute('aria-expanded','false');
 }
 function placePopup(x,y) {
   tabPopup.hidden=false;
@@ -267,7 +242,7 @@ recentTabsBtn.addEventListener('click',async e=>{
   try{const list=await window.kbrowser.recentTabs(activeProfileId);if(popupMode==='recent'&&request===recentRequest){recentRecords=Array.isArray(list)?list:[];drawRecent();tabPopup.querySelector('button:not(:disabled)')?.focus({preventScroll:true});}}catch{}
 });
 window.kbrowser.onRecentChanged(list=>{recentRecords=Array.isArray(list)?list:[];drawRecent();});
-document.addEventListener('pointerdown',e=>{if(!tabPopup.contains(e.target)&&!recentTabsBtn.contains(e.target))closePopup();});
+document.addEventListener('pointerdown',e=>{if(!tabPopup.contains(e.target)&&!recentTabsBtn.contains(e.target)&&!siteDarkBtn.contains(e.target))closePopup();});
 window.addEventListener('resize',closePopup);
 tabPopup.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();closePopup();return;}
@@ -483,23 +458,43 @@ async function refreshShield(url=activeUrl()) {
 async function refreshSiteDark(url=activeUrl()){
   const revision=++darkRevision;
   const usable=!!url&&!isInternal(url);
-  siteDarkBtn.disabled=!usable;siteDarkBtn.classList.remove('enabled');siteDarkBtn.innerHTML=window.ICONS.get('moon');
+  siteDarkBtn.disabled=!usable;siteDarkBtn.classList.remove('enabled');siteDarkBtn.innerHTML=window.ICONS.get('globe');
   siteDarkBtn.setAttribute('aria-pressed','false');
-  siteDarkBtn.title=window.I18N.t('dark.globalOff');
+  siteDarkBtn.title=window.I18N.t('dark.title');
+  if(popupMode==='website-theme')closePopup();
   if(!usable)return;
   try{
-    const state=await window.kbrowser.getSiteDarkState(url);
+    const state=await window.kbrowser.getSiteThemeState(url);
     if(revision!==darkRevision)return;
     siteDarkBtn.disabled=!state.available;
-    siteDarkBtn.classList.toggle('enabled',!!state.enabled);
-    siteDarkBtn.innerHTML=window.ICONS.get(state.enabled?'moon':'sun');
-    siteDarkBtn.setAttribute('aria-pressed',String(!!state.enabled));
-    siteDarkBtn.title=window.I18N.t(state.enabled?'dark.siteOn':currentSettings.websiteDarkMode?'dark.siteOff':'dark.globalOff');
+    siteDarkBtn.classList.toggle('enabled',state.mode!=='default');
+    siteDarkBtn.innerHTML=window.ICONS.get({default:'globe',dark:'moon',light:'sun'}[state.mode]||'globe');
+    siteDarkBtn.setAttribute('aria-pressed',String(state.mode!=='default'));
+    siteDarkBtn.title=window.I18N.t('dark.title')+' · '+window.I18N.t('dark.'+state.mode);
   }catch{siteDarkBtn.disabled=true;}
 }
-siteDarkBtn.addEventListener('click',async()=>{
+siteDarkBtn.addEventListener('click',async(e)=>{
+  e.stopPropagation();
+  if(popupMode==='website-theme'){closePopup();return;}
   const url=activeUrl();if(!url||isInternal(url)||siteDarkBtn.disabled)return;
-  try{await window.kbrowser.toggleSiteDark(url);await refreshSiteDark(url);}catch{}
+  const revision=darkRevision;
+  try{
+    const state=await window.kbrowser.getSiteThemeState(url);
+    if(revision!==darkRevision||activeUrl()!==url||!state.available)return;
+    closePopup();popupMode='website-theme';tabPopup.className='tab-popup';
+    for(const [mode,icon] of [['inherit','globe'],['default','globe'],['dark','moon'],['light','sun']]){
+      const selected=mode==='inherit'?!state.override:state.override&&state.mode===mode;
+      const label=window.I18N.t('dark.'+mode)+(mode==='inherit'?' · '+window.I18N.t('dark.'+state.globalMode):'');
+      const btn=menuAction(icon,label,async()=>{
+        if(activeUrl()!==url)return;
+        await window.kbrowser.setSiteThemeMode(url,mode);await refreshSiteDark(url);
+      },selected?'✓':null);
+      btn.dataset.siteTheme=mode;btn.setAttribute('aria-pressed',String(selected));
+      tabPopup.append(btn);
+    }
+    siteDarkBtn.setAttribute('aria-expanded','true');
+    const rect=siteDarkBtn.getBoundingClientRect();placePopup(rect.right-230,rect.bottom+4);tabPopup.querySelector('button[aria-pressed="true"]')?.focus({preventScroll:true});
+  }catch{}
 });
 shield.addEventListener('click',async()=>{
   const tab=activeTab(),url=activeUrl();
@@ -515,9 +510,10 @@ window.kbrowser.onAdblockCount((count) => {
 
 // --- Индикатор активных загрузок ---
 async function refreshDownloads(){
-  try{const list=await window.kbrowser.getDownloads();downloadsBtn.classList.toggle('has-activity',list.some(d=>d.state==='progressing'));}catch{}
+  try{const list=await window.kbrowser.getDownloads();downloadsBtn.classList.toggle('has-activity',list.some(d=>d.active===true));}catch{}
 }
 window.kbrowser.onDownloadUpdate(refreshDownloads);
+window.kbrowser.onDownloadList(refreshDownloads);
 refreshDownloads();
 
 // Shortcuts are handled by the main process in both host and guest, so they

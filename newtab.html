@@ -5,9 +5,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Новая вкладка — 100 Browser</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="background-scenes.css">
+<script src="background-scenes.js"></script>
 <script src="themes.js"></script>
 <script src="i18n.js"></script>
 <script src="icons.js"></script>
+<script src="search.js"></script>
 <style>
   /* Только раскладка — цвета берутся из переменных style.css/themes.js */
   body {
@@ -234,15 +237,10 @@
   .mbtn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: var(--bg-0); border-color: transparent; font-weight: 600; }
   .mbtn.primary:hover { filter: brightness(1.08); }
 
-  /* Canvas-частицы: показывается только при bgStyle === particles */
-  #particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
-  html[data-bg="particles"] #particles { display: block; }
-  html.no-aurora #particles { display: none !important; }
 </style>
 <link rel="stylesheet" href="newtab-layout.css">
 </head>
 <body>
-  <canvas id="particles"></canvas>
   <div id="snowLayer" aria-hidden="true"></div><div id="garlandLayer" aria-hidden="true"></div>
   <button id="customizeBtn" type="button" class="customize-btn" aria-expanded="false" aria-controls="customizePanel"><span data-icon="palette"></span><span data-i18n="newtab.customize"></span></button>
   <div class="customize-panel" id="customizePanel" hidden>

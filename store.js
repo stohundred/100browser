@@ -3,6 +3,8 @@ const path = require('path');
 const { app } = require('electron');
 const { webUrl } = require('./navigation');
 const tabState = require('./tab-state');
+const browserSearch=require('./search');
+const themeMode=require('./website-dark');
 
 const FILE = path.join(app.getPath('userData'), 'store.json');
 
@@ -13,8 +15,11 @@ function defaultProfileData() {
     settings: {
       adblockEnabled: true,
       adblockAllowlist: [],
+      adblockAutoUpdate: false,
       websiteDarkMode: false,
       websiteDarkExceptions: [],
+      websiteThemeMode:'default',
+      websiteThemeOverrides:[],
       startupMode: 'home',   // 'home' | 'restore' | 'custom'
       customUrl: '',
       theme: 'mono',
@@ -65,9 +70,9 @@ function mergeProfileData(raw) {
   const d = defaultProfileData();
   if (!raw || typeof raw !== 'object') return d;
   return {
-    settings: { ...d.settings, ...(raw.settings || {}) },
+    settings: themeMode.migrate({ ...d.settings, ...(raw.settings || {}), ...browserSearch.normalize(raw.settings) },raw.settings||{}),
     history: Array.isArray(raw.history) ? raw.history : [],
-    downloads: Array.isArray(raw.downloads) ? raw.downloads.map(d=>d?.state==='progressing'?{...d,state:'interrupted'}:d).filter(Boolean) : [],
+    downloads: Array.isArray(raw.downloads) ? raw.downloads.map(d=>d&&['progressing','paused'].includes(d.state)?{...d,state:'interrupted'}:d).filter(Boolean) : [],
     bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
     recentlyClosed: tabState.recentList(raw.recentlyClosed),
     lastSession: tabState.normalizedSession(raw.lastSession?.tabs, raw.lastSession?.meta, raw.lastSession?.activeIndex)

@@ -146,7 +146,8 @@ try{
  await activeEval(c,'window.kbrowser.setSettings({animatedBg:false,reduceMotion:true,startupMode:"home"})');
  await until(()=>activeEval(c,'document.documentElement.classList.contains("reduce-motion")'),'reduced motion');
  assert.equal(await activeEval(c,'getComputedStyle(document.querySelector("#snowLayer")).animationName'),'none');
- assert.notEqual(await activeEval(c,'getComputedStyle(document.body,"::before").display'),'none');
+ assert.equal(await activeEval(c,'document.querySelector(".bg-page").dataset.scene'),'starfield');
+ assert.equal(await activeEval(c,'document.querySelector(".bg-page").getAnimations({subtree:true}).length'),0);
  await screenshot(c,'starfield-static');
  // A hidden internal tab should stop its particles/decor, without changing guest data.
  await click(c,'settingsBtn');await waitActive(c,'settings.html');

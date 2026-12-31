@@ -25,7 +25,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
   for(const btn of groupButtons)btn.addEventListener('click',()=>selectGroup(btn.dataset.group));
   selectGroup(activeGroup);
   function renderExceptions(settings){
-    for(const [id,key] of [['adblockExceptions','adblockAllowlist'],['darkExceptions','websiteDarkExceptions']]){
+    for(const [id,key] of [['adblockExceptions','adblockAllowlist']]){
       const el=document.getElementById(id);el.replaceChildren();
       const sites=Array.isArray(settings[key])?settings[key]:[];
       if(!sites.length){const msg=document.createElement('div');msg.className='desc';msg.textContent=T('settings.noExceptions');el.append(msg);continue;}
@@ -34,6 +34,16 @@ const radios = document.querySelectorAll('input[name="startup"]');
         const btn=document.createElement('button');btn.className='icon-btn';btn.title=T('settings.removeException');btn.innerHTML=window.ICONS.get('close');
         btn.addEventListener('click',()=>window.kbrowser.setSettings({[key]:sites.filter(s=>s!==site)}));
         row.append(name,btn);el.append(row);}
+    }
+    const el=document.getElementById('darkExceptions');el.replaceChildren();
+    const sites=Array.isArray(settings.websiteThemeOverrides)?settings.websiteThemeOverrides:[];
+    if(!sites.length){const msg=document.createElement('div');msg.className='desc';msg.textContent=T('settings.noExceptions');el.append(msg);}
+    for(const site of sites){
+      const row=document.createElement('div');row.className='exception-row';
+      const name=document.createElement('span');name.textContent=site.host+' · '+T('dark.'+site.mode);
+      const btn=document.createElement('button');btn.className='icon-btn';btn.title=T('settings.removeException');btn.innerHTML=window.ICONS.get('close');
+      btn.addEventListener('click',()=>window.kbrowser.setSettings({websiteThemeOverrides:sites.filter(s=>s.host!==site.host)}));
+      row.append(name,btn);el.append(row);
     }
   }
 
@@ -58,7 +68,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
   }
   function renderChoices(settings){
     for(const group of document.querySelectorAll('[data-choice]')){
-      const selected=settings[group.dataset.choice]|| (group.dataset.choice==='newtabLayout'?'centered':'pills');
+      const selected=settings[group.dataset.choice]|| (group.dataset.choice==='websiteThemeMode'?'default':group.dataset.choice==='newtabLayout'?'centered':'pills');
       group.querySelectorAll('[data-value]').forEach(btn=>{const active=btn.dataset.value===selected;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
     }
   }
@@ -198,21 +208,57 @@ const radios = document.querySelectorAll('input[name="startup"]');
   const bgGrid = document.getElementById('bgGrid');
   const BG_STYLES=window.BACKGROUNDS;
   function renderBgGrid(active) {
-    bgGrid.innerHTML = '';
-    for (const id of BG_STYLES) {
-      const el = document.createElement('button');el.type='button';el.dataset.backgroundChoice=id;el.setAttribute('aria-pressed',String(id===active));
-      el.className = 'bg-swatch' + (id === active ? ' selected' : '');
-      el.innerHTML = `<div class="bg-prev bgp-${id}"></div><div class="bg-name">${T('settings.bg.' + id)}</div>`;
-      el.addEventListener('click', async () => {
-        curSettings.bgStyle = id;
-        renderBgGrid(id);
-        if (window.applyVisuals) window.applyVisuals(curSettings);
-        await window.kbrowser.setSettings({ bgStyle: id });
-        flashSaved();
-      });
-      bgGrid.appendChild(el);
+    if(bgGrid.children.length!==BG_STYLES.length){
+      bgGrid.replaceChildren();
+      for(const id of BG_STYLES){
+        const el=document.createElement('button');el.type='button';el.dataset.backgroundChoice=id;
+        el.className='bg-swatch';
+        const prev=document.createElement('div');prev.className='bg-prev';
+        const name=document.createElement('span');name.className='bg-name';
+        const check=document.createElement('span');check.className='bg-choice-mark';check.setAttribute('aria-hidden','true');
+        name.append(check,document.createElement('span'));
+        el.append(prev,name);bgGrid.appendChild(el);
+        window.BackgroundScenes?.preview(prev,id);
+        el.addEventListener('click',async()=>{
+          curSettings.bgStyle=id;
+          renderBgGrid(id);
+          if(window.applyVisuals)window.applyVisuals(curSettings);
+          await window.kbrowser.setSettings({bgStyle:id});
+          flashSaved();
+        });
+      }
+    }
+    for(const el of bgGrid.children){
+      const selected=el.dataset.backgroundChoice===active;
+      el.classList.toggle('selected',selected);el.setAttribute('aria-pressed',String(selected));
+      el.querySelector('.bg-name>span:last-child').textContent=T('settings.bg.'+el.dataset.backgroundChoice);
     }
   }
+
+  // Filter cache is app-wide; automatic refresh is an opt-in for the active profile.
+  let lastFilterStatus=null;
+  function renderFilterStatus(status) {
+    if(!status)return;
+    lastFilterStatus=status;
+    const versions=Array.isArray(status.versions)?status.versions:[];
+    const fmt=v=>v.slice(6,8)+'.'+v.slice(4,6)+'.'+v.slice(0,4)+' '+v.slice(8,10)+':'+v.slice(10,12)+' UTC';
+    document.getElementById('filterVersions').textContent=versions.map(v=>v.title+' · '+fmt(v.version)).join(' / ')||'—';
+    const source=document.getElementById('filterSource');
+    source.textContent=T(status.source==='cache'?'settings.filters.cached':'settings.filters.bundled');
+    const message=document.getElementById('filterStatus');
+    message.textContent=T('settings.filters.'+status.state);
+    message.classList.toggle('filter-failed',status.state==='error');
+    document.getElementById('filterChecked').textContent=status.checkedAt
+      ? T('settings.filters.checked')+' '+new Date(status.checkedAt).toLocaleString(window.I18N.lang)
+      : T('settings.filters.notChecked');
+    document.getElementById('refreshFiltersBtn').disabled=status.state==='updating';
+  }
+  window.kbrowser.onFilterStatus(renderFilterStatus);
+  document.getElementById('refreshFiltersBtn').addEventListener('click',async()=>{
+    document.getElementById('refreshFiltersBtn').disabled=true;
+    try{renderFilterStatus(await window.kbrowser.refreshFilters());}
+    catch{renderFilterStatus({...lastFilterStatus,state:'error'});}
+  });
 
   // --- Радиус скруглений ---
   const radiusSlider = document.getElementById('radiusSlider');
@@ -483,8 +529,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
     for (const r of radios) r.checked = (r.value === settings.startupMode);
     customUrl.value = settings.customUrl || '';
 
-    for (const r of searchRadios) r.checked = (r.value === settings.searchEngine);
-    customSearchUrl.value = settings.customSearchUrl || '';
+    showSearch(settings);
 
     renderThemeGrid(settings.theme || 'mono');
     renderWeightToggle(settings.fontWeight || 'bold');
@@ -516,6 +561,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
     } catch {}
     try {
       document.getElementById('adblockCount').textContent = await window.kbrowser.getAdblockCount();
+      renderFilterStatus(await window.kbrowser.getFilterStatus());
     } catch {}
     try {
       const bms = await window.kbrowser.getBookmarks();
@@ -529,10 +575,24 @@ const radios = document.querySelectorAll('input[name="startup"]');
     flashSaved();
   }
 
+  function showSearch(settings,updateInput=true) {
+    const s=window.BrowserSearch.normalize(settings);
+    for(const r of searchRadios)r.checked=r.value===s.searchEngine;
+    if(updateInput)customSearchUrl.value=s.customSearchUrl;
+    document.getElementById('searchError').textContent='';
+    document.getElementById('searchPreview').textContent=s.customSearchUrl?window.BrowserSearch.search('example query',{searchEngine:'custom',customSearchUrl:s.customSearchUrl}):'';
+  }
   async function saveSearch() {
-    const engine = document.querySelector('input[name="searchEngine"]:checked')?.value || 'google';
-    await window.kbrowser.setSettings({ searchEngine: engine, customSearchUrl: customSearchUrl.value.trim() });
-    flashSaved();
+    const engine=document.querySelector('input[name="searchEngine"]:checked')?.value||'google';
+    const value=customSearchUrl.value.trim(),valid=window.BrowserSearch.template(value);
+    const error=document.getElementById('searchError');
+    if(engine==='custom'&&!valid){
+      error.textContent=T('settings.search.invalid');
+      if(engine==='custom')customSearchUrl.focus();
+      return;
+    }
+    const returned=await window.kbrowser.setSettings({searchEngine:engine,customSearchUrl:valid||''});
+    showSearch(returned);flashSaved();
   }
 
   radios.forEach(r => r.addEventListener('change', saveStartup));
@@ -541,7 +601,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
 
   searchRadios.forEach(r => r.addEventListener('change', saveSearch));
   customSearchUrl.addEventListener('change', saveSearch);
-  customSearchUrl.addEventListener('blur', saveSearch);
+  customSearchUrl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveSearch();}});
 
   document.getElementById('clearHistoryBtn').addEventListener('click', async () => {
     if(!confirm(T('settings.confirmClear')))return;
@@ -555,8 +615,8 @@ const radios = document.querySelectorAll('input[name="startup"]');
     flashSaved();
   });
   document.getElementById('clearDownloadsBtn').addEventListener('click', async () => {
-    if(!confirm(T('settings.confirmClear')))return;
-    await window.kbrowser.clearDownloads();
+    if(!confirm(T('downloads.confirm.clear')+' '+T('downloads.keepFiles')))return;
+    await window.kbrowser.clearDownloads(true);
     flashSaved();
   });
   document.getElementById('clearBrowsingBtn').addEventListener('click', async () => {
@@ -575,6 +635,8 @@ const radios = document.querySelectorAll('input[name="startup"]');
       window.I18N.apply();
       renderLangToggle(settings.language || 'ru');
       curSettings={...curSettings,...settings};
+      renderFilterStatus(lastFilterStatus);
+      if(document.activeElement!==customSearchUrl)showSearch(settings);
       renderStyleGrid(settings.appearanceStyle||'glass');renderThemeGrid(settings.theme||'mono');renderCustomColors(settings);renderChoices(settings);
       renderWeightToggle(settings.fontWeight || 'bold');
       window.kbrowser.listProfiles().then(renderProfiles).catch(() => {});

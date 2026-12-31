@@ -1,0 +1,52 @@
+/* Original vector scenes. Animated values move a bounded, already-drawn layer.
+   No CSS filter animation, canvas RAF, or offscreen repaint loop. */
+.bg-scene{position:relative;overflow:hidden;isolation:isolate;contain:layout paint;background:var(--bg-0);pointer-events:none}
+.bg-page{position:fixed;inset:0;z-index:0}
+.bg-layer{position:absolute;inset:0;pointer-events:none;transform-origin:center;opacity:1}
+.bg-layer svg{display:block;width:100%;height:100%;overflow:hidden}
+.bg-preview{position:relative;width:100%;height:auto;aspect-ratio:16/9}
+.bg-scene:not([data-scene="solid"])::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 38% 35% at 50% 47%,color-mix(in srgb,var(--bg-0) 31%,transparent),transparent 100%);
+}
+/* Only a visible page or hovered/focused, intersecting preview animates.
+   Otherwise (including disabled or hidden), no animation object is retained. */
+html:not(.no-aurora):not(.reduce-motion):not(.document-hidden):not(.tab-hidden) :is(.bg-page,.bg-swatch:is(:hover,:focus-visible) .bg-preview.bg-in-view) .bg-motion{animation:var(--bg-anim,none)}
+.bg-drift-upper{--bg-anim:bg-upper 21s ease-in-out infinite alternate}
+.bg-drift-lower{--bg-anim:bg-lower 25s ease-in-out infinite alternate}
+.bg-mesh-float{--bg-anim:bg-mesh 23s ease-in-out infinite alternate}
+.bg-mesh-counter{--bg-anim:bg-mesh-counter 28s ease-in-out infinite alternate}
+.bg-grid-scan{--bg-anim:bg-scan 8s linear infinite}
+.bg-particles-far{--bg-anim:bg-particles-far 33s ease-in-out infinite alternate}
+.bg-particles-near{--bg-anim:bg-particles-near 22s ease-in-out infinite alternate}
+.bg-wave-back{--bg-anim:bg-wave-back 17s ease-in-out infinite alternate}
+.bg-wave-front{--bg-anim:bg-wave-front 12s ease-in-out infinite alternate}
+.bg-winter-mist{--bg-anim:bg-mist 18s ease-in-out infinite alternate}
+.bg-stars-drift{--bg-anim:bg-stars-drift 37s ease-in-out infinite alternate}
+.bg-stars-glimmer{--bg-anim:bg-twinkle 9s ease-in-out infinite alternate}
+.bg-liquid-upper{--bg-anim:bg-liquid-upper 19s ease-in-out infinite alternate}
+.bg-liquid-lower{--bg-anim:bg-liquid-lower 24s ease-in-out infinite alternate}
+.bg-dawn-rise{--bg-anim:bg-dawn 29s ease-in-out infinite alternate}
+.bg-dots-flow{--bg-anim:bg-dots 16s ease-in-out infinite alternate}
+.bg-ribbon-right{--bg-anim:bg-ribbon-right 17s ease-in-out infinite alternate}
+.bg-ribbon-left{--bg-anim:bg-ribbon-left 21s ease-in-out infinite alternate}
+@keyframes bg-upper{from{transform:translate3d(-2%,-1%,0) scale(1.06);opacity:.9}to{transform:translate3d(4%,3%,0) scale(1.10);opacity:1}}
+@keyframes bg-lower{from{transform:translate3d(1%,2%,0) scale(1.06)}to{transform:translate3d(-4%,-4%,0) scale(1.14);opacity:.8}}
+@keyframes bg-mesh{from{transform:translate3d(-3%,0,0) scale(1.07)}to{transform:translate3d(8%,-5%,0) scale(1.20)}}
+@keyframes bg-mesh-counter{from{transform:translate3d(5%,0,0) scale(1.11)}to{transform:translate3d(-8%,5%,0) scale(1.20);opacity:.72}}
+@keyframes bg-scan{0%{transform:translate3d(0,-11%,0);opacity:0}10%{opacity:.85}82%{opacity:.65}100%{transform:translate3d(0,42%,0);opacity:0}}
+@keyframes bg-particles-far{from{transform:translate3d(-1%,0,0) scale(1.04);opacity:.68}to{transform:translate3d(2%,-2%,0) scale(1.06);opacity:1}}
+@keyframes bg-particles-near{from{transform:translate3d(2%,1%,0) scale(1.04);opacity:.77}to{transform:translate3d(-3%,3%,0) scale(1.09);opacity:1}}
+@keyframes bg-wave-back{from{transform:translate3d(-4%,1%,0) scale(1.09)}to{transform:translate3d(5%,-2%,0) scale(1.14)}}
+@keyframes bg-wave-front{from{transform:translate3d(3%,2%,0) scale(1.08)}to{transform:translate3d(-5%,-3%,0) scale(1.13);opacity:.84}}
+@keyframes bg-mist{from{transform:translate3d(-5%,1%,0) scale(1.1);opacity:.45}to{transform:translate3d(5%,-2%,0) scale(1.11);opacity:.95}}
+@keyframes bg-stars-drift{from{transform:translate3d(-1%,1%,0) scale(1.04)}to{transform:translate3d(1%,-1%,0) scale(1.06)}}
+@keyframes bg-twinkle{from{transform:scale(1.035);opacity:.6}to{transform:scale(1.055);opacity:1}}
+@keyframes bg-liquid-upper{from{transform:translate3d(-3%,0,0) rotate(-2deg) scale(1.12)}to{transform:translate3d(4%,2%,0) rotate(3deg) scale(1.18)}}
+@keyframes bg-liquid-lower{from{transform:translate3d(3%,3%,0) rotate(2deg) scale(1.10);opacity:.85}to{transform:translate3d(-4%,-3%,0) rotate(-2deg) scale(1.13);opacity:1}}
+@keyframes bg-dawn{from{transform:translate3d(0,4%,0);opacity:.76}to{transform:translate3d(0,-2%,0);opacity:1}}
+@keyframes bg-dots{from{transform:translate3d(-4%,1%,0) scale(1.08)}to{transform:translate3d(5%,-6%,0) scale(1.13);opacity:.76}}
+@keyframes bg-ribbon-right{from{transform:translate3d(1%,-1%,0) rotate(-1deg) scale(1.05)}to{transform:translate3d(-3%,4%,0) rotate(3deg) scale(1.13)}}
+@keyframes bg-ribbon-left{from{transform:translate3d(-1%,3%,0) rotate(2deg) scale(1.08)}to{transform:translate3d(3%,-3%,0) rotate(-3deg) scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.bg-motion{animation:none!important;transform:none!important}}
+html:is(.tab-hidden,.document-hidden) #snowLayer{animation:none!important;will-change:auto}

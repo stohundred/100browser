@@ -42,125 +42,9 @@ html, body {
   background: var(--bg-0);
 }
 
-/* ===================== ФОНЫ ГЛАВНОЙ / ВСЕХ СТРАНИЦ =====================
-   Стиль выбирается настройкой bgStyle → атрибут html[data-bg].
-   Слои живут на body::before (основной рисунок) и body::after (доп. эффект),
-   поэтому видны на всех страницах со style.css. Цвета берутся из темы. */
-body::before, body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-
-/* --- 1. AURORA (по умолчанию): дышащие цветные пятна --- */
-html[data-bg="aurora"] body::before {
-  inset: -20%;
-  background:
-    radial-gradient(38% 44% at 18% 12%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
-    radial-gradient(34% 40% at 82% 8%,  color-mix(in srgb, var(--accent-2) 20%, transparent), transparent 68%),
-    radial-gradient(46% 50% at 75% 88%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%),
-    radial-gradient(40% 46% at 10% 82%, color-mix(in srgb, var(--accent-2) 15%, transparent), transparent 70%);
-  filter: blur(60px) saturate(130%);
-  opacity: .55;
-  animation: aurora 26s ease-in-out infinite alternate;
-  will-change: transform, opacity;
-}
-@keyframes aurora {
-  0%   { transform: translate3d(-3%, -2%, 0) scale(1.05) rotate(0deg);   opacity: .5; }
-  50%  { transform: translate3d(3%, 2%, 0)   scale(1.12) rotate(8deg);   opacity: .62; }
-  100% { transform: translate3d(-2%, 3%, 0)  scale(1.06) rotate(-6deg);  opacity: .5; }
-}
-
-/* --- 2. MESH: крупные сочные блобы, перетекающие друг в друга --- */
-html[data-bg="mesh"] body::before {
-  inset: -30%;
-  background:
-    radial-gradient(28% 34% at 20% 25%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 60%),
-    radial-gradient(30% 36% at 80% 20%, color-mix(in srgb, var(--accent-2) 50%, transparent), transparent 62%),
-    radial-gradient(34% 40% at 70% 80%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 64%),
-    radial-gradient(30% 38% at 25% 78%, color-mix(in srgb, var(--accent-2) 48%, transparent), transparent 62%);
-  filter: blur(80px) saturate(160%);
-  opacity: .5;
-  animation: mesh 20s ease-in-out infinite alternate;
-  will-change: transform;
-}
-@keyframes mesh {
-  0%   { transform: translate3d(-4%, -3%, 0) scale(1.1)  rotate(0deg); }
-  33%  { transform: translate3d(5%, 2%, 0)   scale(1.25) rotate(6deg); }
-  66%  { transform: translate3d(-2%, 5%, 0)  scale(1.15) rotate(-8deg); }
-  100% { transform: translate3d(3%, -4%, 0)  scale(1.2)  rotate(4deg); }
-}
-
-/* --- 3. GRID: перспективная неоновая сетка, уходящая к горизонту --- */
-html[data-bg="grid"] body::before {
-  background:
-    linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px);
-  background-size: 46px 46px;
-  background-position: center bottom;
-  transform: perspective(320px) rotateX(58deg) scale(2);
-  transform-origin: center bottom;
-  mask-image: linear-gradient(to top, #000 0%, transparent 62%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 62%);
-  opacity: .5;
-  animation: gridflow 5s linear infinite;
-  will-change: background-position;
-}
-html[data-bg="grid"] body::after {
-  /* мягкое свечение у «горизонта» */
-  background: radial-gradient(80% 40% at 50% 74%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%);
-  filter: blur(30px);
-  opacity: .6;
-}
-@keyframes gridflow {
-  from { background-position: center 0; }
-  to   { background-position: center 46px; }
-}
-
-/* --- 4. PARTICLES: canvas-звёзды (рисует newtab.html); тут только базовый градиент --- */
-html[data-bg="particles"] body::before {
-  background: radial-gradient(60% 60% at 50% 40%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 75%);
-  opacity: .6;
-}
-
-/* --- 5. WAVES: текущие снизу вверх световые волны --- */
-html[data-bg="waves"] body::before {
-  inset: -10%;
-  background:
-    repeating-linear-gradient(115deg,
-      transparent 0 38px,
-      color-mix(in srgb, var(--accent) 10%, transparent) 38px 40px),
-    repeating-linear-gradient(65deg,
-      transparent 0 46px,
-      color-mix(in srgb, var(--accent-2) 8%, transparent) 46px 48px);
-  filter: blur(6px);
-  opacity: .5;
-  animation: waves 14s linear infinite alternate;
-  will-change: transform;
-}
-html[data-bg="waves"] body::after {
-  background: radial-gradient(70% 60% at 50% 100%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%);
-  filter: blur(40px);
-  opacity: .6;
-}
-@keyframes waves {
-  from { transform: translate3d(-3%, 0, 0); }
-  to   { transform: translate3d(3%, -4%, 0); }
-}
-
-/* --- 6. SOLID: чистый фон без анимации --- */
-html[data-bg="solid"] body::before { display: none; }
-html[data-bg="solid"] body::after { display: none; }
-
-/* Отключение анимированного фона тумблером (перебивает выбранный стиль) */
-html.no-aurora body::before,
-html.no-aurora body::after { animation: none !important; will-change: auto; }
-
-@media (prefers-reduced-motion: reduce) {
-  body::before, body::after { animation: none !important; }
-}
+/* Wallpaper artwork is mounted only by background-scenes.js in New Tab.
+   No full-window pseudo element here: the host and guest must not share a backdrop. */
+body::before{content:none;display:inline}
 
 .chrome {
   display: flex;
@@ -172,10 +56,10 @@ html.no-aurora body::after { animation: none !important; will-change: auto; }
 /* тонкий шум поверх всего чтобы чб не было плоским */
 .chrome::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 50;
+  z-index: 0;
   opacity: 0.02;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
 }
@@ -609,9 +493,12 @@ body.has-bookmarks-bar .bookmarks-bar { display: flex; }
 /* --- Viewport --- */
 .viewport {
   position: absolute;
+  z-index: 1;
+  isolation:isolate;
   top: calc(var(--tabbar-height,42px) + var(--toolbar-height,46px)); left: 0; right: 0; bottom: 0;
   overflow: hidden;
   background: var(--bg-1);
+  contain:layout paint;
   transition: none;
 }
 body.has-bookmarks-bar .viewport {top:calc(var(--tabbar-height,42px) + var(--toolbar-height,46px) + 34px);}
@@ -623,9 +510,11 @@ webview {
   height: 100%;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .16s ease;
+  transition: none;
+  background:var(--bg-1);
+  visibility:hidden;
 }
-webview.active { opacity: 1; pointer-events: auto; }
+webview.active { opacity: 1; pointer-events: auto; visibility:visible; }
 
 /* 1.1: consistent control geometry, keyboard focus and per-site shield state. */
 .chrome .navbar{gap:5px}
@@ -691,23 +580,6 @@ webview.active { opacity: 1; pointer-events: auto; }
 .recent-title,.recent-url{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .recent-url{font-size:10.5px;color:var(--text-muted)}
 
-/* Backgrounds: these same vector artworks are used in the Settings cards. */
-html[data-bg="winter"] body::before{background:url("assets/backgrounds/winter.svg") center center/cover no-repeat;opacity:.68}
-html[data-bg="winter"] body::after{background:linear-gradient(180deg,transparent 28%,color-mix(in srgb,var(--bg-0) 31%,transparent) 65%,color-mix(in srgb,var(--bg-0) 55%,transparent));}
-html[data-bg="starfield"] body::before{background:url("assets/backgrounds/starfield.svg") center/cover no-repeat;opacity:.75}
-html[data-bg="starfield"] body::after{background:radial-gradient(ellipse at 58% 36%,transparent 20%,color-mix(in srgb,var(--bg-0) 40%,transparent));}
-html[data-bg="liquid"] body::before{inset:-6%;background:url("assets/backgrounds/liquid.svg") center/cover no-repeat;opacity:.65;animation:liquid-flow 24s ease-in-out infinite alternate;will-change:transform}
-@keyframes liquid-flow{from{transform:translate3d(-1%,1%,0) scale(1.01)}to{transform:translate3d(1%,-1%,0) scale(1.06)}}
-html[data-bg="dawn"] body::before{background:linear-gradient(180deg,var(--bg-0) 7%,color-mix(in srgb,var(--accent-2) 39%,var(--bg-0)) 55%,color-mix(in srgb,var(--accent) 32%,var(--bg-0)) 68%,var(--bg-1) 100%);opacity:.85}
-html[data-bg="dawn"] body::after{background:radial-gradient(ellipse 60% 9% at 47% 68%,color-mix(in srgb,var(--accent) 60%,transparent),transparent 85%);opacity:.26;animation:dawn-breathe 18s ease-in-out infinite alternate}
-@keyframes dawn-breathe{from{opacity:.18}to{opacity:.48}}
-html[data-bg="dots"] body::before{background-image:radial-gradient(circle,color-mix(in srgb,var(--accent) 34%,transparent) 1px,transparent 1.5px);background-size:22px 22px;mask-image:radial-gradient(ellipse at 50% 42%,transparent 10%,#000 92%);opacity:.75}
-html[data-bg="dots"] body::after{background:radial-gradient(ellipse at 40% 15%,color-mix(in srgb,var(--accent-2) 16%,transparent),transparent 60%)}
-html[data-bg="ribbons"] body::before{background:repeating-radial-gradient(ellipse at 80% 22%,transparent 0 28px,color-mix(in srgb,var(--accent) 15%,transparent) 29px 31px,transparent 32px 58px),repeating-radial-gradient(ellipse at 0% 90%,transparent 0 48px,color-mix(in srgb,var(--accent-2) 24%,transparent) 49px 51px,transparent 52px 96px);mask-image:radial-gradient(ellipse at 50% 50%,transparent 12%,#000 100%);opacity:.66}
-html[data-bg="ribbons"] body::after{background:radial-gradient(ellipse at 86% 12%,color-mix(in srgb,var(--accent-2) 20%,transparent),transparent 64%)}
-html[data-bg="particles"] body::after{background-image:radial-gradient(circle,currentColor 1px,transparent 2px);background-size:63px 71px;opacity:.08}
-html[data-bg="particles"]:has(#particles) body::after{opacity:0}
-html[data-bg="particles"].no-aurora:has(#particles) body::after,html[data-bg="particles"].reduce-motion:has(#particles) body::after{opacity:.08}
 
 /* Independent visual systems — not interchangeable color palettes. */
 :root{--tabbar-height:42px;--toolbar-height:46px;--preset-corner:var(--radius)}

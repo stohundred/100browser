@@ -15,9 +15,11 @@ if (process.env.BROWSER_TEST_PROFILE && path.isAbsolute(process.env.BROWSER_TEST
 }
 const store = require('./store');
 const blocker = require('./adblock');
+const {FilterUpdates}=require('./filter-updates');
+const browserSearch=require('./search');
 const websiteDark=require('./website-dark');
 const darkGuests=new Map();
-let engine;
+let engine,filterUpdates,filterCheckTimer,filterInitialTimer;
 let mainWindow, switched = false, rendererReady=false, restoreOnProfileSwitch=false;
 const pendingLaunchUrls=process.argv.slice(1).map(nav.webUrl).filter(Boolean);
 app.setDesktopName('100browser.desktop');
@@ -122,22 +124,52 @@ function uniqueDownloadPath(filename) {
   while(fs.existsSync(dest)||reserved.has(dest)) dest=path.join(dir,base+' ('+(i++)+')'+ext);
   reserved.add(dest);return dest;
 }
+const liveDownloads=new Map();
+function downloadSnapshot(rec,owner){
+  const live=liveDownloads.get(rec.id);
+  const active=!!live&&live.owner===owner;
+  return {...rec,active,canResume:active&&live.canResume===true,speed:active?(live.speed||0):0};
+}
+function downloadList(owner=store.activeProfileId){
+  return (store.dataFor(owner)?.downloads||[]).slice().reverse().map(rec=>downloadSnapshot(rec,owner));
+}
+function announceDownloadList(owner){
+  if(owner===store.activeProfileId)broadcastAll('downloads:list',downloadList(owner));
+}
 function setupDownloads(ses,id) {
   ses.on('will-download',(_event,item)=>{
     const d=store.dataFor(id); if(!d) { item.cancel();return; }
     const savePath=uniqueDownloadPath(item.getFilename());
     item.setSavePath(savePath);
-    const rec={id:randomUUID(),filename:path.basename(savePath),path:savePath,url:item.getURL(),receivedBytes:0,totalBytes:item.getTotalBytes(),state:'progressing',ts:Date.now()};
+    const rec={id:randomUUID(),filename:path.basename(savePath),path:savePath,url:item.getURL(),receivedBytes:item.getReceivedBytes(),totalBytes:item.getTotalBytes(),state:'progressing',ts:Date.now()};
+    const live={owner:id,item,rec,lastBytes:rec.receivedBytes,lastSample:Date.now(),speed:0,canResume:false};
+    liveDownloads.set(rec.id,live);
     d.downloads.push(rec);store.saveDebounced();
-    const announce=()=>{ if(id===store.activeProfileId) broadcastAll('downloads:update',rec); };
-    announce();
-    let last=0;
-    item.on('updated',(_e,state)=>{
-      rec.receivedBytes=item.getReceivedBytes();rec.totalBytes=item.getTotalBytes();rec.state=state;
-      if(Date.now()-last>150){last=Date.now();store.saveDebounced();announce();}
-    });
+    const announce=()=>{if(id===store.activeProfileId)broadcastAll('downloads:update',downloadSnapshot(rec,id));};
+    const sync=(state,force=false)=>{
+      if(!liveDownloads.has(rec.id))return;
+      try{
+        const now=Date.now(),previousState=rec.state;
+        rec.receivedBytes=item.getReceivedBytes();rec.totalBytes=item.getTotalBytes();
+        const paused=item.isPaused();
+        rec.state=paused?'paused':state;
+        live.canResume=item.canResume();
+        if(rec.state!=='progressing')live.speed=0;
+        if(now-live.lastSample>=250){
+          if(rec.state==='progressing')live.speed=Math.max(0,Math.round((rec.receivedBytes-live.lastBytes)*1000/(now-live.lastSample)));
+          live.lastSample=now;live.lastBytes=rec.receivedBytes;
+        }
+        if(force||previousState!==rec.state||now-(live.lastAnnounce||0)>=150){
+          live.lastAnnounce=now;store.saveDebounced();announce();
+        }
+      }catch{}
+    };
+    live.sync=sync;announce();
+    item.on('updated',(_e,state)=>sync(state));
     item.once('done',(_e,state)=>{
-      rec.state=state;rec.receivedBytes=item.getReceivedBytes();reserved.delete(savePath);
+      rec.state=state;
+      try{rec.receivedBytes=item.getReceivedBytes();rec.totalBytes=item.getTotalBytes();}catch{}
+      liveDownloads.delete(rec.id);reserved.delete(savePath);
       store.save();announce();
     });
   });
@@ -231,7 +263,7 @@ function attachGuest(wc,id) {
     if(nav.webUrl(p.linkURL))template.push({label:'Open link in new tab',click:()=>openTab(p.linkURL)},{label:'Copy link',click:()=>clipboard.writeText(p.linkURL)},{type:'separator'});
     if(p.hasImageContents&&nav.webUrl(p.srcURL))template.push({label:'Save image',click:()=>wc.downloadURL(p.srcURL)},{type:'separator'});
     if(p.isEditable)template.push({label:'Cut',role:'cut',enabled:p.editFlags.canCut},{label:'Copy',role:'copy',enabled:p.editFlags.canCopy},{label:'Paste',role:'paste',enabled:p.editFlags.canPaste},{type:'separator'});
-    else if(p.selectionText) template.push({label:'Copy',role:'copy'},{label:'Search Google',click:()=>openTab('https://www.google.com/search?q='+encodeURIComponent(p.selectionText))},{type:'separator'});
+    else if(p.selectionText){const opts=store.dataFor(id)?.settings;template.push({label:'Copy',role:'copy'},{label:'Search '+browserSearch.name(opts),click:()=>openTab(browserSearch.search(p.selectionText,opts))},{type:'separator'});}
     const history=wc.navigationHistory;
     template.push({label:'Back',enabled:history.canGoBack(),click:()=>history.goBack()},
       {label:'Forward',enabled:history.canGoForward(),click:()=>history.goForward()},
@@ -343,7 +375,22 @@ if(!app.requestSingleInstanceLock())app.quit();
 else {
   app.on('second-instance',(_event,argv)=>{if(validWindow()){if(mainWindow.isMinimized())mainWindow.restore();mainWindow.focus();}for(const arg of argv.slice(1))openTab(arg);});
   app.whenReady().then(()=>{
-    try{engine=blocker.loadEngine();console.info('EasyList / EasyPrivacy ready');}catch(err){console.error('Adblock unavailable:',err);}
+    filterUpdates=new FilterUpdates(path.join(app.getPath('userData'),'filter-pair.json'),{
+      onEngine:next=>{
+        engine=next;
+        for(const [wc,owner] of guests){
+          try{
+            const d=store.dataFor(owner),url=guestTop(wc);
+            if(!d||wc.isDestroyed()||!blocker.enabled(d.settings,url))continue;
+            resetCosmetics(wc,true);wc.send('adblock:refresh',true);
+          }catch{}
+        }
+      },
+      onChange:status=>broadcastAll('adblock:filter-status',status)
+    });
+    try{filterUpdates.load();console.info('EasyList / EasyPrivacy ready');}catch(err){filterUpdates.status={...filterUpdates.status,state:'error'};console.error('Adblock unavailable:',err);}
+    filterInitialTimer=setTimeout(checkAutomaticFilters,30000);
+    filterCheckTimer=setInterval(checkAutomaticFilters,60*60*1000);
     session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
     session.defaultSession.setPermissionCheckHandler(()=>false);
     ensureSessionConfigured(store.activeProfileId);createWindow();
@@ -351,7 +398,8 @@ else {
   });
 }
 app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit();});
-app.on('before-quit',()=>store.save());
+app.on('before-quit',()=>{clearTimeout(filterInitialTimer);clearInterval(filterCheckTimer);store.save();});
+function checkAutomaticFilters(){if(store.data.settings.adblockAutoUpdate===true&&filterUpdates?.due())filterUpdates.refresh();}
 on('app:ready',()=>{rendererReady=true;for(const u of pendingLaunchUrls.splice(0))send('tabs:open-new',u);},true);
 on('window:minimize',()=>mainWindow.minimize(),true);
 on('window:maximize-toggle',()=>mainWindow.isMaximized()?mainWindow.unmaximize():mainWindow.maximize(),true);
@@ -361,14 +409,15 @@ function refreshWebsiteDark(id=store.activeProfileId){for(const [wc,controller] 
 handle('settings:get',()=>store.data.settings);
 handle('settings:set',(_e,patch)=>{
   const safe=privacy.validatedPatch(patch),adblockBefore={...store.data.settings};
-  Object.assign(store.data.settings,safe);store.save();
+  Object.assign(store.data.settings,safe);websiteDark.applyPatch(store.data.settings,safe);Object.assign(store.data.settings,browserSearch.normalize(store.data.settings));store.save();
+  if(safe.adblockAutoUpdate===true)checkAutomaticFilters();
   if(Object.hasOwn(safe,'adblockEnabled')||Object.hasOwn(safe,'adblockAllowlist'))refreshAdblockProfile(store.activeProfileId,adblockBefore);
-  if(Object.hasOwn(safe,'websiteDarkMode')||Object.hasOwn(safe,'websiteDarkExceptions'))refreshWebsiteDark();
+  if(['websiteDarkMode','websiteDarkExceptions','websiteThemeMode','websiteThemeOverrides'].some(k=>Object.hasOwn(safe,k)))refreshWebsiteDark();
   if(safe.uiScale!=null&&validWindow())mainWindow.webContents.setZoomFactor(scale(safe.uiScale));
   broadcastAll('settings:changed',store.data.settings);return store.data.settings;
 });
 const profilesPayload=()=>({...store.listProfiles(),partition:activePartition()});
-function reloadForProfile(){switched=true;rendererReady=false;restoreOnProfileSwitch=true;ensureSessionConfigured(store.activeProfileId);store.save();if(validWindow())mainWindow.webContents.reload();}
+function reloadForProfile(){switched=true;rendererReady=false;restoreOnProfileSwitch=true;ensureSessionConfigured(store.activeProfileId);store.save();if(validWindow())mainWindow.webContents.reload();checkAutomaticFilters();}
 handle('profiles:list',profilesPayload);
 handle('profiles:get-active-partition',activePartition,true);
 handle('profiles:create',(_e,name)=>{store.createProfile(name);broadcastAll('profiles:changed',profilesPayload());return profilesPayload();});
@@ -378,9 +427,31 @@ handle('profiles:delete',(_e,id)=>{const wasActive=store.activeProfileId===id;if
 handle('profiles:switch',(_e,id)=>{if(id!==store.activeProfileId&&store.setActiveProfile(id))reloadForProfile();return profilesPayload();});
 handle('history:get',()=>store.data.history.slice().reverse());
 handle('history:clear',()=>{store.data.history=[];store.data.recentlyClosed=[];store.save();notifyRecent();return true;});
-handle('downloads:get',()=>store.data.downloads.slice().reverse());
-handle('downloads:clear',()=>{store.data.downloads=store.data.downloads.filter(d=>d.state==='progressing');store.save();return true;});
-function downloadRecord(id){return store.data.downloads.find(d=>d.id===id || d.path===id);}
+handle('downloads:get',()=>downloadList());
+handle('downloads:clear',(_e,confirmed)=>{
+  if(confirmed!==true)return false;
+  store.data.downloads=store.data.downloads.filter(d=>liveDownloads.get(d.id)?.owner===store.activeProfileId);
+  store.save();announceDownloadList(store.activeProfileId);return true;
+});
+function downloadRecord(id){return typeof id==='string'?store.data.downloads.find(d=>d.id===id):null;}
+handle('downloads:remove',(_e,{id,confirmed}={})=>{
+  const rec=downloadRecord(id);
+  if(confirmed!==true||!rec||liveDownloads.has(id))return false;
+  store.data.downloads=store.data.downloads.filter(d=>d!==rec);
+  store.save();announceDownloadList(store.activeProfileId);return true;
+});
+handle('downloads:control',(_e,{id,action,confirmed}={})=>{
+  const rec=downloadRecord(id),live=liveDownloads.get(id);
+  if(!rec||!live||live.owner!==store.activeProfileId)return false;
+  try{
+    const item=live.item;
+    if(action==='pause'&&rec.state==='progressing'){item.pause();live.sync(item.getState(),true);}
+    else if(action==='resume'&&live.canResume&&['paused','interrupted'].includes(rec.state)){item.resume();live.sync(item.getState(),true);}
+    else if(action==='cancel'&&confirmed===true){item.cancel();}
+    else return false;
+    return true;
+  }catch{return false;}
+});
 on('downloads:open-folder',(_e,id)=>{const rec=downloadRecord(id);if(rec&&typeof rec.path==='string'&&fs.existsSync(rec.path))shell.showItemInFolder(rec.path);});
 on('downloads:open-file',(_e,id)=>{const rec=downloadRecord(id);if(rec&&rec.state==='completed'&&typeof rec.path==='string'&&fs.existsSync(rec.path))shell.openPath(rec.path);});
 function urlKey(v){const safe=nav.webUrl(v);return safe?safe.replace(/\/$/,''):null;}
@@ -427,6 +498,8 @@ handle('tabs:recent-clear',(_e,profileId)=>{
 },true);
 handle('privacy:clear-browsing-data',async()=>{const ses=ensureSessionConfigured(store.activeProfileId);await ses.clearCache();await ses.clearStorageData();return true;});
 handle('adblock:get-count',activeCount);
+handle('adblock:get-filter-status',()=>filterUpdates?.snapshot()||{source:'bundled',versions:[],checkedAt:0,state:'error'});
+handle('adblock:refresh-filters',()=>filterUpdates?.refresh()||{source:'bundled',versions:[],checkedAt:0,state:'error'});
 handle('adblock:site-state',(_e,url)=>({enabled:!!engine&&blocker.enabled(store.data.settings,url),available:!!engine}),true);
 handle('adblock:toggle-site',(_e,url)=>{
   const host=nav.hostKey(url);if(!nav.webUrl(url)||!host)return false;
@@ -446,6 +519,13 @@ handle('dark:toggle-site',(_e,url)=>{
   const s=store.data.settings,enabled=websiteDark.toggleSite(s,url);
   store.save();refreshWebsiteDark();broadcastAll('settings:changed',s);
   return enabled;
+},true);
+handle('theme:site-state',(_e,url)=>websiteDark.themeState(store.data.settings,url),true);
+handle('theme:set-site-mode',(_e,url,mode)=>{
+  const s=store.data.settings;
+  if(!websiteDark.themeState(s,url).available||!(websiteDark.validMode(mode)||mode==='inherit'))return websiteDark.themeState(s,url);
+  const result=websiteDark.setSiteMode(s,url,mode);
+  store.save();refreshWebsiteDark();broadcastAll('settings:changed',s);return result;
 },true);
 handle('app:get-version',()=>app.getVersion());
 handle('app:get-electron-version',()=>process.versions.electron);

@@ -16,30 +16,62 @@ function exceptions(settings) {
     : [];
 }
 
-function siteState(settings, url) {
-  const h = nav.webUrl(url) && nav.hostKey(url);
-  return {
-    available: !!h,
-    enabled: !!h && settings?.websiteDarkMode === true && !exceptions(settings).includes(h)
-  };
+const websiteColorMode=require('./website-color-render');
+const modes=new Set(['default','dark','light']);
+const validMode=m=>modes.has(m);
+function validOverrides(v) {
+  return Array.isArray(v)&&v.length<=1000&&v.every(x=>x&&typeof x==='object'&&validHost(x.host)&&validMode(x.mode));
 }
-
-// The moon button is always available on ordinary websites. When global
-// dark is off, clicking it turns it on and enables the selected site.
-// Otherwise toggle an exact-host exclusion; other hosts/profiles are untouched.
-function toggleSite(settings, url) {
-  const h = nav.webUrl(url) && nav.hostKey(url);
-  if (!h) return false;
-  const list = exceptions(settings);
-  if (settings.websiteDarkMode !== true) {
-    settings.websiteDarkMode = true;
-    settings.websiteDarkExceptions = list.filter(x => x !== h);
-  } else if (list.includes(h)) {
-    settings.websiteDarkExceptions = list.filter(x => x !== h);
-  } else if (list.length < 1000) {
-    settings.websiteDarkExceptions = [...list, h];
+function overrides(settings) {
+  const list=settings?.websiteThemeOverrides;
+  if(validOverrides(list))return [...new Map(list.map(x=>[x.host,{host:x.host,mode:x.mode}])).values()];
+  return exceptions(settings).map(host=>({host,mode:'default'}));
+}
+function globalMode(settings) {
+  return validMode(settings?.websiteThemeMode)?settings.websiteThemeMode:(settings?.websiteDarkMode===true?'dark':'default');
+}
+function themeState(settings,url) {
+  const h=nav.webUrl(url)&&nav.hostKey(url),global=globalMode(settings);
+  const site=h&&overrides(settings).find(x=>x.host===h);
+  return {available:!!h,mode:h?(site?.mode||global):'default',globalMode:global,override:!!site};
+}
+function syncLegacy(settings) {
+  settings.websiteThemeMode=globalMode(settings);
+  settings.websiteThemeOverrides=overrides(settings);
+  settings.websiteDarkMode=settings.websiteThemeMode==='dark';
+  settings.websiteDarkExceptions=settings.websiteThemeOverrides.filter(x=>x.mode==='default').map(x=>x.host);
+  return settings;
+}
+function migrate(settings,raw=settings) {
+  if(!validMode(raw?.websiteThemeMode))settings.websiteThemeMode=raw?.websiteDarkMode===true?'dark':'default';
+  if(!validOverrides(raw?.websiteThemeOverrides))settings.websiteThemeOverrides=exceptions(raw).map(host=>({host,mode:'default'}));
+  return syncLegacy(settings);
+}
+function applyPatch(settings,patch){
+  if(Object.hasOwn(patch,'websiteDarkMode')&&!Object.hasOwn(patch,'websiteThemeMode'))settings.websiteThemeMode=patch.websiteDarkMode?'dark':'default';
+  if(Object.hasOwn(patch,'websiteDarkExceptions')&&!Object.hasOwn(patch,'websiteThemeOverrides')){
+    settings.websiteThemeOverrides=overrides(settings).filter(x=>x.mode!=='default'&&!patch.websiteDarkExceptions.includes(x.host))
+      .concat(patch.websiteDarkExceptions.map(host=>({host,mode:'default'})));
   }
-  return siteState(settings, url).enabled;
+  if(Object.keys(patch).some(k=>k==='websiteDarkMode'||k==='websiteDarkExceptions'||k==='websiteThemeMode'||k==='websiteThemeOverrides'))syncLegacy(settings);
+}
+function setSiteMode(settings,url,mode){
+  const h=nav.webUrl(url)&&nav.hostKey(url);
+  if(!h||!(validMode(mode)||mode==='inherit'))return themeState(settings,url);
+  const list=overrides(settings).filter(x=>x.host!==h);
+  if(mode!=='inherit'&&list.length<1000)list.push({host:h,mode});
+  settings.websiteThemeOverrides=list;syncLegacy(settings);
+  return themeState(settings,url);
+}
+// 1.2 legacy hooks retained for existing installations/tests.
+function siteState(settings,url) {
+  const s=themeState(settings,url);return {available:s.available,enabled:s.mode==='dark'};
+}
+function toggleSite(settings,url){
+  if(!themeState(settings,url).available)return false;
+  if(globalMode(settings)!=='dark'){settings.websiteThemeMode='dark';setSiteMode(settings,url,'inherit');}
+  else setSiteMode(settings,url,themeState(settings,url).mode==='dark'?'default':'inherit');
+  return siteState(settings,url).enabled;
 }
 
 function attach(wc, getSettings) {
@@ -47,8 +79,9 @@ function attach(wc, getSettings) {
   let dead = false;
   let targetUrl = '';
   let ownsDebugger = false;
-  let applied = false;
-  let desired = false;
+  let applied = 'default';
+  let desired = 'default';
+  let colorApplied = 'default';
   let force = false;
   let running = false;
   let pending = false;
@@ -61,8 +94,8 @@ function attach(wc, getSettings) {
 
   function refresh(useUrl = targetUrl || currentUrl(), reapply = false) {
     if (dead || wc.isDestroyed()) return;
-    desired = siteState(getSettings(), useUrl).enabled;
-    force ||= reapply && desired;
+    desired = themeState(getSettings(), useUrl).mode;
+    force ||= reapply && desired!=='default';
     pending = true;
     if (!running) void drain();
   }
@@ -75,35 +108,53 @@ function attach(wc, getSettings) {
     try {
       while (pending && !dead && !wc.isDestroyed()) {
         pending = false;
-        const enabled = desired;
+        const mode = desired;
+        const enabled=mode!=='default';
         const repeat = force;
         force = false;
-        if (!enabled && !applied && !ownsDebugger) continue;
-        if (enabled && applied && !repeat) continue;
+        if (!enabled && applied==='default' && colorApplied==='default' && !ownsDebugger) continue;
+        if (enabled && mode===applied && colorApplied===mode && !repeat) continue;
         try {
           if (enabled && !db.isAttached()) {
             db.attach('1.3');
             ownsDebugger = true;
           }
           if (db.isAttached()) {
-            await db.sendCommand('Emulation.setAutoDarkModeOverride', {enabled});
+            // Native responsive sites receive the real media-query preference;
+            // force-auto-dark remains an additional aid only for dark, never light.
+            await db.sendCommand('Emulation.setEmulatedMedia',{features:enabled?[{name:'prefers-color-scheme',value:mode}]:[]});
+            await db.sendCommand('Emulation.setAutoDarkModeOverride',{enabled:mode==='dark'});
             if (dead || wc.isDestroyed()) break;
-            applied = enabled;
-            if (!enabled && !desired && ownsDebugger) {
-              // Only release the attachment made by this controller.
-              ownsDebugger = false;
-              db.detach();
-            }
+            applied = mode;
           } else {
-            applied = false;
+            applied = 'default';
             ownsDebugger = false;
+          }
+          const url=currentUrl();
+          // Never install local styling onto internal pages, or onto the
+          // previous document while a different host is still navigating.
+          if(nav.webUrl(url)){
+            const actual=themeState(getSettings(),url).mode;
+            if(mode===actual&&(colorApplied!==mode||repeat)){
+              const result=await wc.executeJavaScriptInIsolatedWorld(10117,[{code:'('+websiteColorMode.toString()+')('+JSON.stringify(mode)+')'}]);
+              if(dead||wc.isDestroyed())break;
+              colorApplied=mode;
+              // If the author already provides the requested dark palette,
+              // leave its actual colors completely alone. Native preference
+              // remains set; local fallback observes later SPA theme changes.
+              if(mode==='dark'&&result?.fallback===false&&db.isAttached())
+                await db.sendCommand('Emulation.setAutoDarkModeOverride',{enabled:false});
+            }
+          } else colorApplied='default';
+          if(!enabled&&desired==='default'&&ownsDebugger&&db.isAttached()){
+            ownsDebugger=false;db.detach();
           }
           warned = false;
         } catch (err) {
           if (dead || wc.isDestroyed()) break;
           // A page may close/crash/change render process during a command.
           // Leave recovery to the next lifecycle/settings event (no busy loop).
-          applied = false;
+          applied = 'default';
           if (!db.isAttached()) ownsDebugger = false;
           if (!warned) {
             warned = true;
@@ -135,7 +186,7 @@ function attach(wc, getSettings) {
   wc.on('did-navigate-in-page', (event, url, isMainFrame) => {
     if (event?.isMainFrame ?? isMainFrame) {
       targetUrl = '';
-      refresh(event?.url || url || currentUrl());
+      refresh(event?.url || url || currentUrl(),true);
     }
   });
   wc.on('dom-ready', () => reconcile());
@@ -146,7 +197,7 @@ function attach(wc, getSettings) {
   wc.on('devtools-closed', () => refresh(undefined, true));
   db.on('detach', () => {
     ownsDebugger = false;
-    applied = false;
+    applied = 'default';
   });
   wc.once('destroyed', () => {
     dead = true;
@@ -156,4 +207,4 @@ function attach(wc, getSettings) {
   return {refresh};
 }
 
-module.exports = {validHost, exceptions, siteState, toggleSite, attach};
+module.exports = {validHost, exceptions, validMode, validOverrides, overrides, globalMode, themeState, setSiteMode, migrate, applyPatch, siteState, toggleSite, attach};

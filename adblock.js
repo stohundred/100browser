@@ -8,11 +8,19 @@ const { youtubeDocument, YOUTUBE_COSMETIC } = require('./youtube-filter');
 
 const LIST_FILES = ['easylist.txt', 'easyprivacy.txt'];
 function readLists() {
-  return LIST_FILES.map(name => fs.readFileSync(path.join(__dirname, 'filters', name), 'utf8')).join('\n');
+  return LIST_FILES.map(name => fs.readFileSync(path.join(__dirname, 'filters', name), 'utf8'));
 }
-function loadEngine() {
-  // Both source lists are bundled. No startup network request, no remote code.
-  return FiltersEngine.parse(readLists(), { loadExtendedSelectors: false, enableCompression: true });
+// Only ordinary selectors: no remote scriptlets, style bodies, HTML or injected resources.
+function safeRules(lists) {
+  return lists.join('\n').split(/\r?\n/).filter(line=>{
+    if(/#(?:@)?(?:\$|%|\^)/.test(line))return false;
+    if(/#(?:@)?#/.test(line)&&/(?:[{}]|:style\s*\(|:remove\s*\(|:inject\s*\(|#\+js\s*\()/i.test(line))return false;
+    return true;
+  }).join('\n');
+}
+function loadEngine(lists=readLists()) {
+  // No startup network request, executable remote code, or arbitrary style bodies.
+  return FiltersEngine.parse(safeRules(lists), { loadExtendedSelectors: false, enableCompression: true });
 }
 function enabled(settings, topUrl) {
   if (!settings || settings.adblockEnabled === false || !webUrl(topUrl)) return false;
@@ -40,4 +48,4 @@ function cosmetics(engine, url, settings, tokens = {}) {
   // Native CSS :has works without evaluating arbitrary extended selectors.
   return [styles || '', !isTokens && youtubeDocument(url) ? YOUTUBE_COSMETIC : ''].filter(Boolean).join('\n');
 }
-module.exports = { loadEngine, enabled, decision, cosmetics, youtubeDocument, LIST_FILES };
+module.exports = { loadEngine, enabled, decision, cosmetics, youtubeDocument, LIST_FILES, readLists, safeRules };

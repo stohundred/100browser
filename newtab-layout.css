@@ -36,7 +36,6 @@ html[data-snow="true"] #snowLayer{display:block;inset:-320px 0 0;background:url(
 @keyframes snow-tile{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,320px,0)}}
 html.no-aurora #snowLayer,html.reduce-motion #snowLayer{animation:none;will-change:auto}
 html.tab-hidden #snowLayer,html.document-hidden #snowLayer,html.tab-hidden .logo .num,html.document-hidden .logo .num,html.tab-hidden .type-cursor,html.document-hidden .type-cursor{animation-play-state:paused!important;will-change:auto}
-html.reduce-motion #particles,html.tab-hidden #particles,html.document-hidden #particles{display:none!important}
 .customize-btn{position:fixed;right:19px;bottom:17px;z-index:4;display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);background:color-mix(in srgb,var(--bg-1) 90%,var(--accent) 10%);color:var(--text);font:500 12px Inter,system-ui,sans-serif;cursor:pointer;transition:background .15s ease,transform .12s ease}
 .customize-btn svg,.customize-close svg{width:16px;height:16px;display:block}
 .customize-btn:hover{background:var(--glass-strong)}
@@ -54,4 +53,4 @@ html.reduce-motion #particles,html.tab-hidden #particles,html.document-hidden #p
 .customize-panel :focus-visible,.customize-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:570px){body{padding:16px}.wrap{max-width:calc(100vw - 34px)}.logo{font-size:44px}.clock{letter-spacing:.12em}.customize-btn{bottom:10px;right:10px}html[data-newtab-layout="left"] .wrap{max-width:calc(100vw - 35px);margin:auto;}}
 @media(max-height:450px){body{padding:10px}.wrap{padding:15px 0 55px}.logo{font-size:40px}.clock{margin-bottom:12px}.sub{margin-bottom:16px}.quick{margin-top:12px}.hint{margin-top:12px}}
-@media(prefers-reduced-motion:reduce){#snowLayer{animation:none!important;will-change:auto}#particles{display:none!important}}
+@media(prefers-reduced-motion:reduce){#snowLayer{animation:none!important;will-change:auto}}

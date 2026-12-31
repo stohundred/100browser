@@ -1,10 +1,4 @@
-const SEARCH_TEMPLATES = {
-      google: 'https://www.google.com/search?q=%s',
-      duckduckgo: 'https://duckduckgo.com/?q=%s',
-      bing: 'https://www.bing.com/search?q=%s'
-    };
-
-    const DEFAULT_LINKS = [
+const DEFAULT_LINKS = [
       { name: 'YouTube', url: 'https://youtube.com' },
       { name: 'GitHub', url: 'https://github.com' },
       { name: 'Wikipedia', url: 'https://wikipedia.org' },
@@ -191,77 +185,6 @@ const SEARCH_TEMPLATES = {
       renderLinks();
     });
 
-    function buildSearchUrl(query) {
-      const engine = settings.searchEngine || 'google';
-      let template = (engine === 'custom' && settings.customSearchUrl) ? settings.customSearchUrl : (SEARCH_TEMPLATES[engine] || SEARCH_TEMPLATES.google);
-      return template.includes('%s') ? template.replace('%s', encodeURIComponent(query)) : template + encodeURIComponent(query);
-    }
-
-    // --- Canvas-частицы (звёзды с соединениями). Активны только при bgStyle==='particles'. ---
-    const pcanvas = document.getElementById('particles');
-    const pctx = pcanvas.getContext('2d');
-    let particles = [], praf = null, pw = 0, ph = 0;
-
-    function resizeParticles() {
-      pw = pcanvas.width = window.innerWidth;
-      ph = pcanvas.height = window.innerHeight;
-    }
-    function initParticles() {
-      resizeParticles();
-      const count = Math.min(90, Math.round(pw * ph / 18000));
-      particles = [];
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * pw, y: Math.random() * ph,
-          vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
-          r: Math.random() * 1.6 + 0.6
-        });
-      }
-    }
-    function accentColor() {
-      return (getComputedStyle(document.documentElement).getPropertyValue('--accent') || '#fff').trim() || '#fff';
-    }
-    let lastParticleFrame=0;
-    function drawParticles(now=performance.now()) {
-      if(now-lastParticleFrame<32){praf=requestAnimationFrame(drawParticles);return;}
-      const step=Math.min(2,Math.max(.5,(now-lastParticleFrame)/16.67 || 1));lastParticleFrame=now;
-      const col = accentColor();
-      pctx.clearRect(0, 0, pw, ph);
-      for (const p of particles) {
-        p.x += p.vx*step; p.y += p.vy*step;
-        if (p.x < 0 || p.x > pw) p.vx *= -1;
-        if (p.y < 0 || p.y > ph) p.vy *= -1;
-      }
-      // линии между близкими частицами
-      for (let i = 0; i < particles.length; i++) {
-        for (let j = i + 1; j < particles.length; j++) {
-          const a = particles[i], b = particles[j];
-          const dx = a.x - b.x, dy = a.y - b.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 130) {
-            pctx.strokeStyle = col;
-            pctx.globalAlpha = (1 - dist / 130) * 0.18;
-            pctx.lineWidth = 1;
-            pctx.beginPath(); pctx.moveTo(a.x, a.y); pctx.lineTo(b.x, b.y); pctx.stroke();
-          }
-        }
-      }
-      // сами точки
-      pctx.globalAlpha = 0.85;
-      pctx.fillStyle = col;
-      for (const p of particles) {
-        pctx.beginPath(); pctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); pctx.fill();
-      }
-      pctx.globalAlpha = 1;
-      praf = requestAnimationFrame(drawParticles);
-    }
-    function updateParticles() {
-      const active=settings.bgStyle==='particles'&&settings.animatedBg!==false&&!settings.reduceMotion&&!document.hidden&&!document.documentElement.classList.contains('tab-hidden')&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (active && !praf) { initParticles(); drawParticles(); }
-      else if (!active && praf) { cancelAnimationFrame(praf); praf = null; pctx && pctx.clearRect(0, 0, pw, ph); }
-    }
-    window.addEventListener('resize', () => { if (praf) initParticles(); });
-
     const panel=document.getElementById('customizePanel'),customizeBtn=document.getElementById('customizeBtn');
     const setupSelect=(el,values,keyPrefix,value)=>{
       const selected=value;
@@ -294,11 +217,9 @@ const SEARCH_TEMPLATES = {
     function handleVisibility(visible) {
       document.documentElement.classList.toggle('tab-hidden',!visible);
       if(!visible){stopTypewriter();}else renderClockShell();
-      updateParticles();
     }
     window.kbrowser?.onTabVisibility(handleVisibility);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTypewriter();else if(!document.documentElement.classList.contains('tab-hidden'))renderClockShell();updateParticles();});
-    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',updateParticles);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)stopTypewriter();else if(!document.documentElement.classList.contains('tab-hidden'))renderClockShell();});
     function applySettings(s) {
       const previous=settings;
 
@@ -309,25 +230,22 @@ const SEARCH_TEMPLATES = {
       if (window.applyTheme) window.applyTheme(settings.theme || 'mono');
       if (window.applyFontWeight) window.applyFontWeight(settings.fontWeight || 'bold');
       if (window.applyVisuals) window.applyVisuals(settings);
-      const engineKey = 'newtab.engine.' + (settings.searchEngine || 'google');
-      document.getElementById('engineLabel').textContent = window.I18N.t(engineKey);
+      const selected=window.BrowserSearch.normalize(settings).searchEngine;
+      document.getElementById('engineLabel').textContent=selected==='custom'
+        ? window.I18N.t('newtab.engine.custom')+' · '+window.BrowserSearch.name(settings)
+        : window.I18N.t('newtab.engine.'+selected);
       const clockChanged=['showClock','clock24h','showGreeting','userName','language','reduceMotion'].some(key=>previous[key]!==settings[key]);
       if(clockChanged||!clockEl.querySelector('#timePart')&&settings.showClock)renderClockShell();
       if(previous.quickLinks!==settings.quickLinks||previous.showQuickLinks!==settings.showQuickLinks||previous.language!==settings.language||!quickEl.children.length)renderLinks();
       if(!panel.hidden)renderCustomize();
-      updateParticles();
     }
 
     document.getElementById('f').addEventListener('submit', (e) => {
       e.preventDefault();
       const v = document.getElementById('q').value.trim();
       if (!v) return;
-      function safeHttp(raw){try{const u=new URL(raw);return ['http:','https:'].includes(u.protocol)&&u.hostname&&!u.username&&!u.password?u.href:null;}catch{return null;}}
-      let dest=safeHttp(v);
-      if(!dest&&!/\s/.test(v)&&/^(?:localhost|\d{1,3}(?:\.\d{1,3}){3}|\[[\da-f:]+\])(?::\d+)?(?:[/?#]|$)/i.test(v))dest=safeHttp('http://'+v);
-      if(!dest&&!/\s/.test(v)&&/^[^/:?#]+\.[^/:?#]+(?::\d+)?(?:[/?#]|$)/.test(v))dest=safeHttp('https://'+v);
-      if(!dest)dest=safeHttp(buildSearchUrl(v))||'https://www.google.com/search?q='+encodeURIComponent(v);
-      window.location.href = dest;
+      const dest=window.BrowserSearch.resolve(v,settings);
+      if(dest)window.location.href=dest;
     });
 
     // На этой странице доступен window.kbrowser (грузится как internal-страница через webview-preload).
@@ -341,5 +259,4 @@ const SEARCH_TEMPLATES = {
       window.I18N.apply();
       renderClockShell();
       renderLinks();
-      updateParticles();
     }

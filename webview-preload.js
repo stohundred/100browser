@@ -168,7 +168,13 @@ if(trusted) contextBridge.exposeInMainWorld('kbrowser', {
   clearHistory: () => ipcRenderer.invoke('history:clear'),
 
   getDownloads: () => ipcRenderer.invoke('downloads:get'),
-  clearDownloads: () => ipcRenderer.invoke('downloads:clear'),
+  clearDownloads: confirmed => ipcRenderer.invoke('downloads:clear',confirmed),
+  removeDownload:(id,confirmed)=>ipcRenderer.invoke('downloads:remove',{id,confirmed}),
+  controlDownload:(id,action,confirmed)=>ipcRenderer.invoke('downloads:control',{id,action,confirmed}),
+  onDownloadList:cb=>{ipcRenderer.on('downloads:list',(_e,list)=>cb(list));},
+  getFilterStatus:()=>ipcRenderer.invoke('adblock:get-filter-status'),
+  refreshFilters:()=>ipcRenderer.invoke('adblock:refresh-filters'),
+  onFilterStatus:cb=>{ipcRenderer.on('adblock:filter-status',(_e,status)=>cb(status));},
   openDownloadFolder: (path) => ipcRenderer.send('downloads:open-folder', path),
   openDownloadFile: (path) => ipcRenderer.send('downloads:open-file', path),
 
