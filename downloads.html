@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Загрузки — 100 Browser</title>
+<link rel="stylesheet" href="style.css">
+<script src="themes.js"></script>
+<script src="i18n.js"></script>
+<style>
+  body { overflow-y: auto; height: 100%; }
+  .page { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; color: var(--text); font-family: 'Inter', sans-serif; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  h1 { font-size: 24px; font-weight: 700; }
+  .btn {
+    padding: 8px 15px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--glass); color: var(--text); font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { background: var(--glass-strong); border-color: var(--border-strong); }
+  .btn.small { padding: 5px 11px; font-size: 11px; }
+  .card {
+    background: var(--glass);
+    backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+  .card .name { font-size: 13.5px; margin-bottom: 4px; word-break: break-all; }
+  .card .meta { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; font-family: 'JetBrains Mono', monospace; }
+  .bar { height: 4px; border-radius: 2px; background: var(--glass-strong); overflow: hidden; margin-bottom: 10px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 50%, transparent), var(--accent)); transition: width .2s ease; }
+  .actions { display: flex; gap: 8px; }
+  .state-tag { font-size: 10px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-muted); }
+  .state-tag.done { color: #6df0c2; border-color: rgba(109,240,194,0.35); }
+  .state-tag.cancelled, .state-tag.interrupted { color: #f08a6d; border-color: rgba(240,138,109,.35); }
+  .empty { color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 60px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1 data-i18n="downloads.title">Загрузки</h1>
+    <button class="btn" id="clearBtn" data-i18n="downloads.clear">Очистить список</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script src="downloads-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+EasyList and EasyPrivacy, downloaded from https://easylist.to/easylist/easylist.txt and https://easylist.to/easylist/easyprivacy.txt.
+Original filters are distributed unchanged. The source headers carry version, commit, authorship and licence links. License: https://easylist.to/pages/licence.html (GPLv3 or CC BY-SA 3.0).
+The Ghostery adblocker library is separately licensed MPL-2.0; npm provides its copyright and LICENSE in the dependency.

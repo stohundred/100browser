@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>100 Browser</title>
+<link rel="stylesheet" href="style.css">
+<script src="themes.js"></script>
+<script src="i18n.js"></script>
+<script src="icons.js"></script>
+</head>
+<body>
+
+  <div class="chrome">
+    <div class="tabstrip" id="tabstrip">
+      <div class="tab-items" id="tabItems" role="tablist"></div>
+      <button class="new-tab" id="newTabBtn" title="Новая вкладка" data-i18n-title="chrome.newtab" data-icon="plus"></button>
+      <div class="dragregion"></div>
+      <div class="winctl">
+        <button id="winMin" class="wbtn" title="Свернуть" data-i18n-title="chrome.min" data-icon="winMin"></button>
+        <button id="winMax" class="wbtn" title="Развернуть" data-i18n-title="chrome.max" data-icon="winMax"></button>
+        <button id="winClose" class="wbtn wclose" title="Закрыть" data-i18n-title="chrome.close" data-icon="winClose"></button>
+      </div>
+    </div>
+
+    <div class="navbar">
+      <button class="navbtn" id="backBtn" title="Назад" data-i18n-title="chrome.back" data-icon="back"></button>
+      <button class="navbtn" id="fwdBtn" title="Вперёд" data-i18n-title="chrome.forward" data-icon="forward"></button>
+      <button class="navbtn" id="reloadBtn" title="Обновить" data-i18n-title="chrome.reload" data-icon="reload"></button>
+
+      <div class="urlwrap" id="urlwrap">
+        <span class="urlicon" id="urlicon" data-icon="lock"></span>
+        <input id="urlbar" class="urlbar" spellcheck="false" placeholder="Поиск или адрес сайта" data-i18n-ph="chrome.urlPlaceholder" />
+        <button class="starbtn" id="starBtn" title="В закладки" data-i18n-title="chrome.star" data-icon="star"></button>
+      </div>
+
+      <button class="navbtn" id="homeBtn" title="Домой" data-i18n-title="chrome.home" data-icon="home"></button>
+      <button class="shield" id="shield" type="button" title="Заблокировано рекламы/трекеров" data-i18n-title="chrome.shield">
+        <span class="shield-ico" data-icon="shield"></span><span id="shieldCount">0</span>
+      </button>
+      <button class="navbtn" id="bookmarksBtn" title="Закладки" data-i18n-title="chrome.bookmarks" data-icon="bookmarks"></button>
+      <button class="navbtn" id="historyBtn" title="История" data-i18n-title="chrome.history" data-icon="history"></button>
+      <button class="navbtn" id="downloadsBtn" title="Загрузки" data-i18n-title="chrome.downloads" data-icon="download"></button>
+      <button class="navbtn" id="settingsBtn" title="Настройки" data-i18n-title="chrome.settings" data-icon="settings"></button>
+
+      <div class="profile-wrap">
+        <button class="navbtn profile-btn" id="profileBtn" title="Профиль">
+          <span class="profile-avatar" id="profileAvatar">A</span>
+        </button>
+        <div class="profile-menu" id="profileMenu">
+          <div class="profile-menu-head" data-i18n="profile.heading">Профили</div>
+          <div class="profile-list" id="profileList"></div>
+          <button class="profile-menu-item add" id="profileAddBtn">
+            <span class="pm-ico" data-icon="plus"></span><span data-i18n="profile.new">Новый профиль</span>
+          </button>
+          <button class="profile-menu-item" id="profileManageBtn">
+            <span class="pm-ico" data-icon="settings"></span><span data-i18n="profile.manage">Управление профилями</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bookmarks-bar" id="bookmarksBar">
+      <!-- закладки рендерятся тут -->
+    </div>
+  </div>
+
+  <div class="viewport" id="viewport">
+    <!-- webview'ы вкладок рендерятся тут -->
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Name=100browser
+GenericName=Web Browser
+Comment=Browse with privacy controls
+Exec=100-browser %U
+Icon=100browser
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+StartupNotify=true
+StartupWMClass=100browser
+MimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;
+Keywords=Browser;Internet;Web;100;

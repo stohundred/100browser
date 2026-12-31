@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>История — 100 Browser</title>
+<link rel="stylesheet" href="style.css">
+<script src="themes.js"></script>
+<script src="i18n.js"></script>
+<style>
+  body { overflow-y: auto; height: 100%; }
+  .page { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; color: var(--text); font-family: 'Inter', sans-serif; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  h1 { font-size: 24px; font-weight: 700; }
+  .btn {
+    padding: 8px 15px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--glass); color: var(--text); font-size: 12px; cursor: pointer;
+  }
+  .btn:hover { background: var(--glass-strong); border-color: var(--border-strong); }
+  input.search {
+    width: 100%; height: 40px; border-radius: 999px; margin-bottom: 22px;
+    border: 1px solid var(--border); background: var(--glass);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    color: var(--text); padding: 0 18px; font-size: 13px; outline: none;
+  }
+  input.search:focus { border-color: var(--border-strong); }
+  .day-label { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--text-muted); margin: 22px 0 8px; }
+  .item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 10px; cursor: pointer;
+  }
+  .item:hover { background: var(--glass); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 30%, transparent); flex-shrink: 0; }
+  .item .title { font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .url { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; flex-shrink: 0; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; width: 44px; text-align: right; }
+  .empty { color: var(--text-muted); font-size: 13px; text-align: center; margin-top: 60px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <h1 data-i18n="history.title">История</h1>
+    <button class="btn" id="clearBtn" data-i18n="history.clearAll">Очистить всё</button>
+  </div>
+  <input class="search" id="search" placeholder="Поиск по истории" data-i18n-ph="history.searchPh">
+  <div id="list"></div>
+</div>
+
+<script src="history-page.js"></script>
+</body>
+</html>

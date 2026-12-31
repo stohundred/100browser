@@ -1,0 +1,22 @@
+{
+  "name": "100browser",
+  "productName": "100 Browser",
+  "version": "1.1.0",
+  "description": "Свой браузер: Google-поиск, адблок, чб-тема со стеклом",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "package": "bash scripts/package-linux.sh"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "45.8.3"
+  },
+  "dependencies": {
+    "@ghostery/adblocker": "2.20.7",
+    "tldts-experimental": "7.6.10"
+  },
+  "desktopName": "100browser.desktop"
+}

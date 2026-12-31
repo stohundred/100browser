@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+*.tmp
+*.log
+.env
+.env.*
+!.env.example
+.claude/
+.directory
+prompt.txt
+userData/
+profiles/
+store.json

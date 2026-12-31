@@ -1,0 +1,647 @@
+/* Fonts available locally; no external UI tracking requests. */
+
+:root {
+  --bg-0: #050505;
+  --bg-1: #0d0d0d;
+  --text: #f2f2f2;
+  --text-muted: #8f8f93;
+  --accent: #ffffff;
+  --accent-2: #ffffff;
+  --ui-weight: 700;
+
+  /* Производные от --accent — так тема со сменой одного цвета
+     автоматически перекрашивает стекло/бордеры/свечение везде. */
+  --glass: color-mix(in srgb, var(--accent) 8%, transparent);
+  --glass-strong: color-mix(in srgb, var(--accent) 13%, transparent);
+  --border: color-mix(in srgb, var(--accent) 14%, transparent);
+  --border-strong: color-mix(in srgb, var(--accent) 30%, transparent);
+  --accent-glow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  --white-glow: var(--accent-glow); /* алиас для обратной совместимости */
+
+  --radius: 12px;
+  /* Производные скругления: слайдер меняет --radius, остальное масштабируется.
+     Мелкие контролы чуть острее, крупные карточки/меню — мягче. */
+  --radius-sm: calc(var(--radius) * 0.66);
+  --radius-lg: calc(var(--radius) * 1.35);
+  --blur: 26px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: var(--ui-weight);
+  overflow: hidden;
+  user-select: none;
+  background: var(--bg-0);
+}
+
+/* ===================== ФОНЫ ГЛАВНОЙ / ВСЕХ СТРАНИЦ =====================
+   Стиль выбирается настройкой bgStyle → атрибут html[data-bg].
+   Слои живут на body::before (основной рисунок) и body::after (доп. эффект),
+   поэтому видны на всех страницах со style.css. Цвета берутся из темы. */
+body::before, body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* --- 1. AURORA (по умолчанию): дышащие цветные пятна --- */
+html[data-bg="aurora"] body::before {
+  inset: -20%;
+  background:
+    radial-gradient(38% 44% at 18% 12%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(34% 40% at 82% 8%,  color-mix(in srgb, var(--accent-2) 20%, transparent), transparent 68%),
+    radial-gradient(46% 50% at 75% 88%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%),
+    radial-gradient(40% 46% at 10% 82%, color-mix(in srgb, var(--accent-2) 15%, transparent), transparent 70%);
+  filter: blur(60px) saturate(130%);
+  opacity: .55;
+  animation: aurora 26s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes aurora {
+  0%   { transform: translate3d(-3%, -2%, 0) scale(1.05) rotate(0deg);   opacity: .5; }
+  50%  { transform: translate3d(3%, 2%, 0)   scale(1.12) rotate(8deg);   opacity: .62; }
+  100% { transform: translate3d(-2%, 3%, 0)  scale(1.06) rotate(-6deg);  opacity: .5; }
+}
+
+/* --- 2. MESH: крупные сочные блобы, перетекающие друг в друга --- */
+html[data-bg="mesh"] body::before {
+  inset: -30%;
+  background:
+    radial-gradient(28% 34% at 20% 25%, color-mix(in srgb, var(--accent) 55%, transparent), transparent 60%),
+    radial-gradient(30% 36% at 80% 20%, color-mix(in srgb, var(--accent-2) 50%, transparent), transparent 62%),
+    radial-gradient(34% 40% at 70% 80%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 64%),
+    radial-gradient(30% 38% at 25% 78%, color-mix(in srgb, var(--accent-2) 48%, transparent), transparent 62%);
+  filter: blur(80px) saturate(160%);
+  opacity: .5;
+  animation: mesh 20s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes mesh {
+  0%   { transform: translate3d(-4%, -3%, 0) scale(1.1)  rotate(0deg); }
+  33%  { transform: translate3d(5%, 2%, 0)   scale(1.25) rotate(6deg); }
+  66%  { transform: translate3d(-2%, 5%, 0)  scale(1.15) rotate(-8deg); }
+  100% { transform: translate3d(3%, -4%, 0)  scale(1.2)  rotate(4deg); }
+}
+
+/* --- 3. GRID: перспективная неоновая сетка, уходящая к горизонту --- */
+html[data-bg="grid"] body::before {
+  background:
+    linear-gradient(color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, transparent) 1px, transparent 1px);
+  background-size: 46px 46px;
+  background-position: center bottom;
+  transform: perspective(320px) rotateX(58deg) scale(2);
+  transform-origin: center bottom;
+  mask-image: linear-gradient(to top, #000 0%, transparent 62%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 62%);
+  opacity: .5;
+  animation: gridflow 5s linear infinite;
+  will-change: background-position;
+}
+html[data-bg="grid"] body::after {
+  /* мягкое свечение у «горизонта» */
+  background: radial-gradient(80% 40% at 50% 74%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 70%);
+  filter: blur(30px);
+  opacity: .6;
+}
+@keyframes gridflow {
+  from { background-position: center 0; }
+  to   { background-position: center 46px; }
+}
+
+/* --- 4. PARTICLES: canvas-звёзды (рисует newtab.html); тут только базовый градиент --- */
+html[data-bg="particles"] body::before {
+  background: radial-gradient(60% 60% at 50% 40%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 75%);
+  opacity: .6;
+}
+
+/* --- 5. WAVES: текущие снизу вверх световые волны --- */
+html[data-bg="waves"] body::before {
+  inset: -10%;
+  background:
+    repeating-linear-gradient(115deg,
+      transparent 0 38px,
+      color-mix(in srgb, var(--accent) 10%, transparent) 38px 40px),
+    repeating-linear-gradient(65deg,
+      transparent 0 46px,
+      color-mix(in srgb, var(--accent-2) 8%, transparent) 46px 48px);
+  filter: blur(6px);
+  opacity: .5;
+  animation: waves 14s linear infinite alternate;
+  will-change: transform;
+}
+html[data-bg="waves"] body::after {
+  background: radial-gradient(70% 60% at 50% 100%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%);
+  filter: blur(40px);
+  opacity: .6;
+}
+@keyframes waves {
+  from { transform: translate3d(-3%, 0, 0); }
+  to   { transform: translate3d(3%, -4%, 0); }
+}
+
+/* --- 6. SOLID: чистый фон без анимации --- */
+html[data-bg="solid"] body::before { display: none; }
+html[data-bg="solid"] body::after { display: none; }
+
+/* Отключение анимированного фона тумблером (перебивает выбранный стиль) */
+html.no-aurora body::before,
+html.no-aurora body::after { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, body::after { animation: none !important; }
+}
+
+.chrome {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 2;
+}
+
+/* тонкий шум поверх всего чтобы чб не было плоским */
+.chrome::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0.02;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
+
+/* красивый тонкий скроллбар для internal-страниц */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  background-clip: padding-box;
+}
+
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--text); }
+
+/* --- Общий лоск для внутренних страниц (settings/history/downloads/bookmarks) ---
+   Они все используют обёртку .page с <h1>. Правки не ломают их локальные стили,
+   а лишь усиливают заголовок и карточки. --- */
+.page { position: relative; z-index: 2; }
+.page h1 {
+  background: linear-gradient(100deg, var(--text), color-mix(in srgb, var(--accent) 65%, var(--text)) 70%, var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  letter-spacing: -0.02em;
+}
+.page .section,
+.page .card {
+  box-shadow:
+    0 12px 40px -24px color-mix(in srgb, var(--accent) 22%, black),
+    0 1px 0 color-mix(in srgb, var(--accent) 8%, transparent) inset;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s cubic-bezier(.16,1,.3,1);
+}
+.page .card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 50px -22px color-mix(in srgb, var(--accent) 30%, black),
+    0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent) inset;
+}
+
+/* --- Tabstrip --- */
+.tabstrip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 8px 10px 0 10px;
+  -webkit-app-region: drag;
+  background: color-mix(in srgb, var(--accent) 2%, transparent);
+  backdrop-filter: blur(var(--blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 200px;
+  min-width: 130px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  position: relative;
+  transition: background .22s cubic-bezier(.4,0,.2,1), color .22s cubic-bezier(.4,0,.2,1),
+              opacity .18s cubic-bezier(.4,0,.2,1), transform .18s cubic-bezier(.4,0,.2,1),
+              max-width .16s ease, min-width .16s ease, padding .16s ease;
+  border: 1px solid transparent;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tab.entering {
+  opacity: 0;
+  transform: scale(.9) translateY(3px);
+}
+
+.tab.leaving {
+  opacity: 0;
+  transform: scale(.9);
+  min-width: 0;
+  max-width: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+
+.tab:hover { background: var(--glass); color: var(--text); }
+
+.tab.active {
+  background: var(--glass-strong);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-color: transparent;
+  box-shadow:
+    0 -8px 24px -12px color-mix(in srgb, var(--accent) 20%, transparent) inset,
+    0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent) inset;
+}
+
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 10px; right: 10px; top: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent) 40%, var(--accent-2) 60%, transparent);
+  box-shadow: var(--accent-glow);
+}
+
+.tab-favicon {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  flex-shrink: 0;
+}
+.tab.active .tab-favicon { background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+.tab-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab-close {
+  -webkit-app-region: no-drag;
+  opacity: 0;
+  width: 16px; height: 16px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted);
+  line-height: 1;
+  transition: background .15s ease, color .15s ease, opacity .15s ease;
+}
+.tab-close svg { width: 12px; height: 12px; }
+.tab:hover .tab-close { opacity: 1; }
+.tab-close:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--text); }
+
+.new-tab {
+  -webkit-app-region: no-drag;
+  width: 28px; height: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .18s cubic-bezier(.4,0,.2,1), color .18s cubic-bezier(.4,0,.2,1), transform .12s ease;
+}
+.new-tab:hover { background: var(--glass); color: var(--text); border-color: var(--border); }
+.new-tab:active { transform: scale(.88) rotate(90deg); }
+
+.dragregion { flex: 1; height: 100%; -webkit-app-region: drag; }
+
+.winctl {
+  -webkit-app-region: no-drag;
+  display: flex;
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.wbtn {
+  width: 42px; height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  transition: background .18s cubic-bezier(.4,0,.2,1), color .18s cubic-bezier(.4,0,.2,1);
+}
+.wbtn:hover { background: var(--glass-strong); color: var(--text); }
+.wbtn.wclose:hover { background: var(--accent); color: var(--bg-0); }
+
+/* --- Navbar --- */
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 46px;
+  padding: 6px 12px 12px 12px;
+  background: color-mix(in srgb, var(--accent) 1.5%, transparent);
+  backdrop-filter: blur(var(--blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  border-bottom: 1px solid var(--border);
+}
+
+.navbtn {
+  width: 32px; height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .18s cubic-bezier(.4,0,.2,1), color .18s cubic-bezier(.4,0,.2,1), transform .12s ease;
+}
+.navbtn:hover { background: var(--glass-strong); color: var(--text); }
+.navbtn:active { transform: scale(.9); }
+.navbtn:disabled { opacity: .25; cursor: default; }
+.navbtn:disabled:hover { background: transparent; }
+.navbtn:disabled:active { transform: none; }
+
+/* Единый размер line-иконок во всём хроме */
+.navbtn svg { width: 18px; height: 18px; }
+.wbtn svg { width: 15px; height: 15px; }
+.new-tab svg { width: 16px; height: 16px; }
+.starbtn svg { width: 16px; height: 16px; }
+.urlicon svg { width: 13px; height: 13px; }
+.shield-ico svg { width: 13px; height: 13px; }
+[data-icon] svg { display: block; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+#reloadBtn.spinning { animation: spin .8s linear infinite; }
+
+#downloadsBtn.has-activity { color: var(--accent); position: relative; }
+#downloadsBtn.has-activity::after {
+  content: '';
+  position: absolute;
+  top: 4px; right: 4px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  animation: pulse 1.1s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .5; transform: scale(.7); }
+}
+
+.urlwrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border);
+  transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.urlwrap:focus-within {
+  border-color: var(--border-strong);
+  background: var(--glass-strong);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 6%, transparent), var(--accent-glow);
+}
+
+.urlicon { opacity: .55; display: flex; align-items: center; color: var(--text-muted); }
+
+.urlbar {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+.urlbar::placeholder { color: var(--text-muted); font-family: 'Inter', sans-serif; }
+
+.starbtn {
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+  width: 24px; height: 24px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  line-height: 1;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .15s ease, color .15s ease, transform .12s ease;
+}
+.starbtn:hover { background: var(--glass-strong); color: var(--text); }
+.starbtn:active { transform: scale(.85); }
+.starbtn.marked { color: var(--accent); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 60%, transparent)); }
+
+.shield {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.shield.blocking { color: var(--text); }
+.shield-ico { display: flex; align-items: center; color: var(--text-muted); transition: color .2s ease, filter .2s ease; }
+.shield.blocking .shield-ico { color: var(--accent); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--accent) 70%, transparent)); }
+
+/* --- Профили --- */
+.profile-wrap { position: relative; -webkit-app-region: no-drag; flex-shrink: 0; }
+.profile-btn { width: 32px; height: 32px; padding: 0; }
+.profile-avatar {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  color: var(--bg-0);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent), var(--accent-glow);
+  text-transform: uppercase;
+}
+.profile-menu {
+  position: absolute;
+  top: 40px; right: 0;
+  width: 240px;
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--bg-1) 82%, var(--accent));
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 60px -18px rgba(0,0,0,.7), 0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent) inset;
+  z-index: 100;
+  opacity: 0;
+  transform: translateY(-8px) scale(.97);
+  transform-origin: top right;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s cubic-bezier(.16,1,.3,1);
+}
+.profile-menu.open { opacity: 1; transform: none; pointer-events: auto; }
+.profile-menu-head {
+  font-size: 10px; text-transform: uppercase; letter-spacing: .14em;
+  color: var(--text-muted); padding: 6px 10px 8px;
+}
+.profile-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.profile-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: background .14s ease, color .14s ease;
+}
+.profile-row:hover { background: var(--glass); color: var(--text); }
+.profile-row.active { background: var(--glass-strong); color: var(--text); }
+.profile-row .pr-avatar {
+  width: 26px; height: 26px; flex-shrink: 0;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: var(--bg-0);
+  text-transform: uppercase;
+}
+.profile-row .pr-name { flex: 1; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-row .pr-check { width: 16px; height: 16px; color: var(--accent); opacity: 0; flex-shrink: 0; }
+.profile-row .pr-check svg { width: 16px; height: 16px; }
+.profile-row.active .pr-check { opacity: 1; }
+.profile-menu-item {
+  display: flex; align-items: center; gap: 9px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease;
+}
+.profile-menu-item:hover { background: var(--glass); color: var(--text); }
+.profile-menu-item .pm-ico { display: flex; align-items: center; }
+.profile-menu-item .pm-ico svg { width: 15px; height: 15px; }
+.profile-menu-item.add { border-top: 1px solid var(--border); border-radius: 0 0 var(--radius-sm) var(--radius-sm); margin-top: 2px; padding-top: 10px; }
+
+/* --- Bookmarks bar --- */
+.bookmarks-bar {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--accent) 1.5%, transparent);
+  backdrop-filter: blur(var(--blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  border-bottom: 1px solid var(--border);
+}
+.bookmarks-bar::-webkit-scrollbar { display: none; }
+body.has-bookmarks-bar .bookmarks-bar { display: flex; }
+
+.bm-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 180px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease;
+}
+.bm-item:hover { background: var(--glass); color: var(--text); }
+.bm-item .bm-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  flex-shrink: 0;
+}
+.bm-item .bm-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- Viewport --- */
+.viewport {
+  position: absolute;
+  top: 88px; left: 0; right: 0; bottom: 0;
+  overflow: hidden;
+  background: var(--bg-1);
+  transition: top .16s ease;
+}
+body.has-bookmarks-bar .viewport { top: 122px; }
+
+webview {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s ease;
+}
+webview.active { opacity: 1; pointer-events: auto; }
+
+/* 1.1: consistent control geometry, keyboard focus and per-site shield state. */
+.chrome .navbar{gap:5px}
+.chrome .navbtn{border-radius:8px;transition:background .12s ease,color .12s ease}
+.chrome .navbtn svg{width:19px;height:19px}
+.chrome .tab{min-width:0;border-radius:9px 9px 5px 5px}
+.chrome .tab-favicon{box-shadow:none}
+.chrome .tab.active .tab-favicon{box-shadow:none}
+.chrome .urlwrap{border-color:var(--border);border-radius:9px}
+.chrome .urlwrap:focus-within{border-color:var(--border-strong);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 10%,transparent)}
+.chrome .shield{border:1px solid var(--border);background:var(--glass);height:29px;cursor:pointer;flex-shrink:0;transition:background .12s ease,color .12s ease}
+.chrome .shield:hover:enabled{background:var(--glass-strong)}
+.chrome .shield:disabled{cursor:default;opacity:.6}
+.chrome .shield.off{color:var(--text-muted);opacity:.65}
+.chrome .shield.off .shield-ico{color:var(--text-muted);filter:none}
+.chrome button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.chrome .tab-items{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-app-region:no-drag}
+.chrome .tab-items::-webkit-scrollbar{display:none}
+.chrome .tab-items .tab{flex:0 0 clamp(102px,16vw,190px);min-width:102px;max-width:190px}
+.chrome .new-tab,.chrome .winctl{flex-shrink:0}
+.chrome .tab-items .tab.leaving{flex-basis:0;min-width:0;max-width:0}
