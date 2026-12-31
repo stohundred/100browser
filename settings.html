@@ -304,6 +304,7 @@
   .modal .btn.primary:hover { filter: brightness(1.08); }
 </style>
 <link rel="stylesheet" href="settings-layout.css">
+<link rel="stylesheet" href="chrome-classic.css">
 </head>
 <body class="settings-page">
 <div class="settings-shell">
@@ -328,6 +329,19 @@
     <h2 data-i18n="settings.visualStyle">Стиль интерфейса</h2>
     <div class="desc style-desc" data-i18n="settings.visualStyleDesc"></div>
     <div id="styleGrid" class="style-grid"></div>
+    <div id="classicOptions" class="classic-options" hidden>
+      <div class="inline-field"><span class="sr-label" data-i18n="classic.palette"></span>
+        <div class="weight-toggle" data-choice="classicPalette">
+          <button type="button" data-value="auto" data-i18n="classic.auto"></button>
+          <button type="button" data-value="light" data-i18n="classic.light"></button>
+          <button type="button" data-value="dark" data-i18n="classic.dark"></button>
+          <button type="button" data-value="theme" data-i18n="classic.theme"></button>
+        </div>
+      </div>
+      <div class="switch-row"><div><div class="sr-label" data-i18n="classic.newtab"></div><div class="desc" data-i18n="classic.newtab.desc"></div></div>
+        <button type="button" class="switch" id="swClassicNewtab" data-key="classicNewtab" role="switch"></button>
+      </div>
+    </div>
   </div>
   <div class="section" data-section="appearance">
     <h2 data-i18n="dark.title"></h2>

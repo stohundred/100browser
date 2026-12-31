@@ -11,6 +11,7 @@
 <script src="icons.js"></script>
 <script src="search.js"></script>
 <script src="browsing-chrome.js"></script>
+<link rel="stylesheet" href="chrome-classic.css">
 </head>
 <body>
 
@@ -64,6 +65,7 @@
           </button>
         </div>
       </div>
+      <button type="button" class="navbtn classic-menu-btn" id="classicMenuBtn" data-icon="more" data-i18n-title="classic.menu" aria-haspopup="true" aria-expanded="false" aria-controls="classicMenu"></button>
     </div>
 
     <div class="bookmarks-bar" id="bookmarksBar">
@@ -76,6 +78,16 @@
   </div>
 
   <div class="tab-popup" id="tabPopup" hidden></div>
+  <div id="classicMenu" class="classic-menu" role="menu" hidden>
+    <button class="classic-menu-item" type="button" role="menuitem" data-target="homeBtn"><span data-icon="home"></span><span data-i18n="chrome.home"></span></button>
+    <hr>
+    <button class="classic-menu-item" type="button" role="menuitem" data-target="historyBtn"><span data-icon="history"></span><span data-i18n="chrome.history"></span><kbd>Ctrl+H</kbd></button>
+    <button class="classic-menu-item" type="button" role="menuitem" data-target="downloadsBtn"><span data-icon="download"></span><span data-i18n="chrome.downloads"></span><kbd>Ctrl+J</kbd></button>
+    <button class="classic-menu-item" type="button" role="menuitem" data-target="bookmarksBtn"><span data-icon="bookmarks"></span><span data-i18n="chrome.bookmarks"></span></button>
+    <button class="classic-menu-item" type="button" role="menuitem" data-action="find"><span data-icon="search"></span><span data-i18n="classic.find"></span><kbd>Ctrl+F</kbd></button>
+    <hr>
+    <button class="classic-menu-item" type="button" role="menuitem" data-target="settingsBtn"><span data-icon="settings"></span><span data-i18n="chrome.settings"></span></button>
+  </div>
   <div class="browse-popover" id="addressPanel" hidden>
     <div class="address-heading" data-i18n="address.local">Локальные подсказки</div>
     <div id="addressResults" role="listbox" aria-label="Address suggestions"></div>

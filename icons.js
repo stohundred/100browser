@@ -31,6 +31,7 @@
     check:   S('<path d="M5 12.5l4.2 4.2L19 7"/>'),
     trash:   S('<path d="M5 7h14"/><path d="M9 7V5.2A1.2 1.2 0 0 1 10.2 4h3.6A1.2 1.2 0 0 1 15 5.2V7"/><path d="M7 7l1 12.2A1.2 1.2 0 0 0 9.2 20.4h5.6A1.2 1.2 0 0 0 16 19.2L17 7"/>'),
     edit:    S('<path d="M4 20h4L18.5 9.5a2 2 0 0 0-2.8-2.8L5 17.2z"/><path d="M13.5 6.5l4 4"/>'),
+    more: S('<circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/>'),
     search:  S('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>'),
     folder:  S('<path d="M4 7a1 1 0 0 1 1-1h4l2 2h8a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/>'),
     file:    S('<path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v4h4"/>'),

@@ -106,7 +106,7 @@ try{
  await until(async()=> (await c.ev('window.kbrowser.recentTabs(activeProfileId)')).length===1,'recent second record');
  pass('recently closed menu reopens exact pinned muted tab');
  await click(c,'settingsBtn');await waitActive(c,'settings.html');
- await until(()=>activeEval(c,'document.querySelectorAll("[data-appearance-choice]").length===4'),'style cards');
+ await until(()=>activeEval(c,'document.querySelectorAll("[data-appearance-choice]").length===5'),'style cards');
  const geometry=[];
  for(const id of ['glass','minimal','retro','winter']){
    await activeEval(c,'document.querySelector("[data-appearance-choice='+id+']").click();true');

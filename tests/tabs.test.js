@@ -40,4 +40,6 @@ test('appearance and newtab options persist only recognized enum/colors',()=>{
  const valid={theme:'arctic',appearanceStyle:'retro',newtabLayout:'left',quickLinkStyle:'tiles',bgStyle:'winter',garland:true,snowfall:true,reduceMotion:true,customTheme:{bg0:'#112233',bg1:'#223344',text:'#ffffff',muted:'#dddddd',accent:'#aabbcc',accent2:'#eeffee'}};
  assert.deepEqual(validatedPatch(valid),valid);
  assert.deepEqual(validatedPatch({appearanceStyle:'external',bgStyle:'none',customTheme:{bg0:'url(evil)'}}),{});
+ assert.deepEqual(validatedPatch({appearanceStyle:'chrome-classic',classicPalette:'dark',classicNewtab:false}),{appearanceStyle:'chrome-classic',classicPalette:'dark',classicNewtab:false});
+ assert.deepEqual(validatedPatch({classicPalette:'url(evil)',classicNewtab:'yes'}),{});
 });

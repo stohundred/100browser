@@ -1,0 +1,324 @@
+/* Chrome Classic — independent 100browser appearance. Native Chromium 159
+   geometry and swatches measured from disposable local browser screenshots.
+   Original CSS silhouette; no Google/Chrome marks or copied browser artwork.
+   The saved user palette/layout/wallpaper remains intact behind this preset. */
+:root{
+  --classic-strip:color-mix(in srgb,var(--accent) 10%,var(--bg-0));
+  --classic-toolbar:var(--bg-1);
+  --classic-omnibox:color-mix(in srgb,var(--accent) 8%,var(--bg-1));
+  --classic-ntp:var(--bg-0);
+  --classic-search:var(--bg-1);
+  --classic-search-text:var(--text);
+  --classic-search-muted:var(--text-muted);
+  --classic-menu-bg:var(--bg-1);
+  --classic-hover:color-mix(in srgb,var(--accent) 13%,transparent);
+  --classic-separator:var(--border-strong);
+  --classic-tool:var(--text-muted);
+  --classic-focus:var(--accent);
+  --classic-selected:var(--glass-strong);
+  --classic-shortcut:var(--glass-strong);
+  --classic-action:var(--glass-strong);
+  --classic-action-text:var(--text);
+}
+html[data-classic-palette="light"]{
+  --classic-strip:#d3e3fd;--classic-toolbar:#fff;--classic-omnibox:#edf2fa;--classic-ntp:#fff;
+  --classic-search:#fff;--classic-search-text:#202124;--classic-search-muted:#5f6368;
+  --classic-menu-bg:#fff;--classic-hover:#e8eef7;--classic-separator:#a8c7fa;
+  --classic-tool:#3c4043;--classic-focus:#0b57d0;--classic-selected:#e8f0fe;
+  --classic-shortcut:#ebf0f8;--classic-action:#d3e3fd;--classic-action-text:#001d35;
+}
+html[data-classic-palette="dark"]{
+  --classic-strip:#1f2020;--classic-toolbar:#3c3c3c;--classic-omnibox:#282828;--classic-ntp:#3b3b3b;
+  --classic-search:#fff;--classic-search-text:#202124;--classic-search-muted:#5f6368;
+  --classic-menu-bg:#28292a;--classic-hover:#414345;--classic-separator:#5f6368;
+  --classic-tool:#c7c7c7;--classic-focus:#a8c7fa;--classic-selected:#8ab4f8;
+  --classic-shortcut:#292929;--classic-action:#004a77;--classic-action-text:#c2e7ff;
+}
+html[data-appearance="chrome-classic"][data-classic-palette="light"]{
+  --bg-0:#fff!important;--bg-1:#fff!important;--text:#202124!important;--text-muted:#5f6368!important;
+  --accent:#0b57d0!important;--accent-2:#a8c7fa!important;
+  --glass:#eef2fa;--glass-strong:#e6eefb;--border:#e1e3e1;--border-strong:#bdc6d4;
+  color-scheme:light;
+}
+html[data-appearance="chrome-classic"][data-classic-palette="dark"]{
+  --bg-0:#202124!important;--bg-1:#292a2d!important;--text:#e8eaed!important;--text-muted:#bdc1c6!important;
+  --accent:#8ab4f8!important;--accent-2:#a8c7fa!important;
+  --glass:#37393b;--glass-strong:#414448;--border:#414548;--border-strong:#696d71;
+  color-scheme:dark;
+}
+html[data-appearance="chrome-classic"]{
+  --tabbar-height:40px;--toolbar-height:47px;--radius-sm:6px;--radius-lg:12px;--blur:0px;
+  --accent-glow:none;--white-glow:none;
+}
+html[data-appearance="chrome-classic"] body{font-family:Arial,system-ui,sans-serif;font-weight:400}
+/* No global decorations: the guest retains its own opaque isolated viewport. */
+html[data-appearance="chrome-classic"] .chrome{background:var(--classic-strip)}
+html[data-appearance="chrome-classic"] .chrome::before{display:none}
+html[data-appearance="chrome-classic"] .chrome .tabstrip{
+  height:40px;padding:0 0 0 6px;gap:0;align-items:flex-end;
+  border:0;background:var(--classic-strip);backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+html[data-appearance="chrome-classic"] .chrome .tab-items{
+  align-items:flex-end;gap:0;min-height:34px;padding:0 7px;
+}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab{
+  position:relative;flex:0 1 238px;width:238px;min-width:94px;max-width:238px;height:34px;padding:0 9px;gap:8px;
+  border:0;border-radius:12px 12px 0 0;background:transparent;box-shadow:none;
+  color:var(--classic-tool);overflow:visible;isolation:isolate;
+}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab:hover:not(.active){background:var(--classic-hover);color:var(--text)}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab:not(.active):not(:has(+.active)):not(:last-child)::after{
+  content:"";position:absolute;left:auto;right:0;top:9px;bottom:8px;width:1px;height:auto;
+  border-radius:1px;background:var(--classic-separator);box-shadow:none;pointer-events:none;
+}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.active{
+  z-index:2;color:var(--text);background:var(--classic-toolbar);
+}
+/* Concave bottom corners merge the selected tab into the toolbar. */
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.active::before,
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.active::after{
+  content:"";position:absolute;top:auto;bottom:0;right:auto;left:-10px;width:10px;height:10px;
+  border:0;border-radius:0;background:radial-gradient(circle at 0 0,transparent 9.5px,var(--classic-toolbar) 10px);
+  box-shadow:none;pointer-events:none;
+}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.active::after{
+  left:auto;right:-10px;background:radial-gradient(circle at 100% 0,transparent 9.5px,var(--classic-toolbar) 10px);
+}
+html[data-appearance="chrome-classic"] .chrome .tab-title,
+html[data-appearance="chrome-classic"] .chrome .tab.active .tab-title{
+  font:400 13px Arial,system-ui,sans-serif;color:inherit
+}
+html[data-appearance="chrome-classic"] .chrome .tab-close{
+  opacity:1;display:flex;flex:0 0 20px;width:20px;height:20px;border-radius:50%;color:inherit
+}
+html[data-appearance="chrome-classic"] .chrome .tab-close svg{width:12px;height:12px}
+html[data-appearance="chrome-classic"] .chrome .tab-close:hover{background:var(--classic-hover);color:var(--text)}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.pinned{
+  flex:0 0 40px;width:40px;max-width:40px;min-width:40px;padding:0 8px;justify-content:center;border-radius:12px 12px 0 0
+}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.pinned .tab-title,
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.pinned .tab-close{display:none}
+html[data-appearance="chrome-classic"] .chrome .tab-items .tab.pinned:not(:has(+.pinned)){margin-right:3px}
+html[data-appearance="chrome-classic"] .chrome .tab-items :is(.tab,.tab.pinned).leaving{min-width:0;width:0;max-width:0;flex-basis:0;padding:0;margin:0;overflow:hidden}
+html[data-appearance="chrome-classic"] .chrome :is(.new-tab,.recent-tabs-btn){
+  align-self:center;border:0;border-radius:50%;width:28px;height:28px;color:var(--classic-tool);background:transparent;
+  margin:0 2px 0 0
+}
+html[data-appearance="chrome-classic"] .chrome .new-tab:hover{background:var(--classic-hover);transform:none}
+html[data-appearance="chrome-classic"] .chrome .new-tab:active{transform:scale(.94)}
+html[data-appearance="chrome-classic"] .chrome .recent-tabs-btn{
+  order:-1;margin-right:1px;border-radius:10px;background:var(--classic-omnibox);flex:0 0 28px;
+}
+html[data-appearance="chrome-classic"] .chrome .winctl{align-self:stretch;gap:0;padding-right:0}
+html[data-appearance="chrome-classic"] .chrome .wbtn{width:32px;height:40px;border-radius:0;color:var(--classic-tool)}
+html[data-appearance="chrome-classic"] .chrome .wbtn:hover{background:var(--classic-hover)}
+html[data-appearance="chrome-classic"] .chrome .wbtn.wclose:hover{color:#fff;background:#d93025}
+html[data-appearance="chrome-classic"] .chrome .wbtn svg{width:14px;height:14px}
+html[data-appearance="chrome-classic"] .chrome .navbar{
+  height:47px;padding:4px 8px 5px;gap:5px;border-radius:8px 8px 0 0;align-items:center;
+  background:var(--classic-toolbar);border-bottom:1px solid var(--border);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+html[data-appearance="chrome-classic"] .chrome :is(.navbtn,.starbtn){
+  width:31px;height:31px;min-width:0;border-radius:50%;color:var(--classic-tool);font-family:Arial,system-ui,sans-serif;
+}
+html[data-appearance="chrome-classic"] .chrome .navbtn svg,
+html[data-appearance="chrome-classic"] .chrome .starbtn svg{width:17px;height:17px}
+html[data-appearance="chrome-classic"] .chrome :is(.navbtn,.starbtn):hover:not(:disabled){background:var(--classic-hover);color:var(--text)}
+html[data-appearance="chrome-classic"] .chrome .navbtn:disabled{opacity:.43}
+html[data-appearance="chrome-classic"] .chrome .urlwrap{
+  height:34px;min-width:0;padding:0 8px 0 11px;gap:8px;
+  background:var(--classic-omnibox);border:1px solid transparent;border-radius:999px;
+  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+html[data-appearance="chrome-classic"] .chrome .urlwrap:focus-within{
+  border-color:var(--classic-focus);background:var(--classic-toolbar);box-shadow:0 0 0 1px var(--classic-focus)
+}
+html[data-appearance="chrome-classic"] .chrome .urlbar,
+html[data-appearance="chrome-classic"] .chrome .urlbar::placeholder{font:400 14px Arial,system-ui,sans-serif}
+html[data-appearance="chrome-classic"] .chrome .urlicon{opacity:1;color:var(--classic-tool);gap:5px}
+html[data-appearance="chrome-classic"] .chrome .urlicon svg{width:16px;height:16px}
+html[data-appearance="chrome-classic"] .chrome .urlicon.classic-internal{
+  padding:3px 7px;font:400 12px Arial,system-ui,sans-serif;border-radius:999px;background:var(--classic-toolbar);color:var(--text)
+}
+html[data-appearance="chrome-classic"] .chrome .urlwrap .starbtn{width:25px;height:25px}
+html[data-appearance="chrome-classic"] .chrome .starbtn.marked{filter:none;color:var(--classic-focus)}
+html[data-appearance="chrome-classic"] .chrome .shield{
+  min-width:39px;height:31px;padding:0 6px;gap:3px;border:0;border-radius:999px;
+  background:transparent;color:var(--classic-tool);font:400 11px Arial,system-ui,sans-serif;
+}
+html[data-appearance="chrome-classic"] .chrome .shield:hover:enabled{background:var(--classic-hover)}
+html[data-appearance="chrome-classic"] .chrome .site-dark-btn.enabled{color:var(--classic-focus);background:var(--classic-hover)}
+html[data-appearance="chrome-classic"] .chrome .profile-avatar{width:23px;height:23px;box-shadow:none;font:500 12px Arial,system-ui,sans-serif}
+html[data-appearance="chrome-classic"] .chrome .bookmarks-bar{
+  background:var(--classic-toolbar);border-color:var(--border);backdrop-filter:none;
+}
+html[data-appearance="chrome-classic"] .chrome :is(#homeBtn,#bookmarksBtn,#historyBtn,#settingsBtn,#downloadsBtn:not(.has-activity)){display:none}
+.classic-menu-btn,.classic-menu,.classic-search-icon{display:none}
+html[data-appearance="chrome-classic"] .chrome .classic-menu-btn{display:flex}
+html[data-appearance="chrome-classic"] .classic-menu:not([hidden]){
+  display:block;position:fixed;z-index:3015;width:min(278px,calc(100vw - 16px));padding:6px 0;
+  border:1px solid var(--border);border-radius:8px;background:var(--classic-menu-bg);color:var(--text);
+  box-shadow:0 4px 12px #0004;isolation:isolate;-webkit-app-region:no-drag;
+}
+.classic-menu[hidden],.classic-options[hidden],#quickClassicPaletteRow[hidden],#quickClassicNewtabRow[hidden]{display:none!important}
+.classic-menu-item{
+  display:flex;align-items:center;width:100%;height:34px;gap:13px;padding:0 15px;border:0;
+  background:transparent;color:inherit;font:400 13px Arial,system-ui,sans-serif;cursor:pointer;text-align:left;
+}
+.classic-menu-item:hover,.classic-menu-item:focus-visible{background:var(--classic-hover);outline:none}
+.classic-menu-item>span:first-child{display:grid;place-items:center;width:18px;flex:none;color:var(--classic-tool)}
+.classic-menu-item svg{width:17px;height:17px}
+.classic-menu-item>span:nth-child(2){flex:1}
+.classic-menu-item kbd{color:var(--text-muted);font:400 11px Arial,system-ui,sans-serif}
+.classic-menu hr{border:0;border-top:1px solid var(--border);margin:5px 0}
+html[data-appearance="chrome-classic"] :is(.tab-popup,.profile-menu,.browse-popover){
+  background:var(--classic-menu-bg);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;box-shadow:0 4px 14px #0004;backdrop-filter:none;-webkit-backdrop-filter:none;
+  font:400 13px Arial,system-ui,sans-serif;
+}
+html[data-appearance="chrome-classic"] :is(.tab-menu-item,.recent-row,.profile-row,.profile-menu-item,.address-row){border-radius:4px;min-height:32px;font-weight:400}
+html[data-appearance="chrome-classic"] :is(.tab-menu-item,.recent-row,.profile-row,.profile-menu-item,.address-row):is(:hover,.selected){background:var(--classic-hover);border-color:transparent}
+html[data-appearance="chrome-classic"] :is(.browse-btn,.browse-reset,.zoom-badge,.address-row,#findInput){border-radius:6px}
+html[data-appearance="chrome-classic"] :is(.address-title,.address-url,.zoom-heading,#findInput){font-family:Arial,system-ui,sans-serif}
+html[data-appearance="chrome-classic"] .profile-menu-head{text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)}
+html[data-appearance="chrome-classic"] .profile-menu{right:0;top:36px;padding:8px}
+html[data-appearance="chrome-classic"] .profile-row.active{background:var(--classic-hover)}
+html[data-appearance="chrome-classic"] #findPanel{border-radius:0 0 8px 8px}
+html[data-appearance="chrome-classic"] #addressPanel{border-radius:0 0 16px 16px;box-shadow:0 4px 12px #0003}
+html[data-appearance="chrome-classic"] .address-heading{text-transform:none;font-size:11px;letter-spacing:0}
+/* Default-like NTP is transient and preserves the saved user wallpaper, clock,
+   shortcuts, layout and holiday decoration choices when switching back. */
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] body:has(#quickBackground){
+  height:100%;overflow-y:auto;align-items:flex-start;justify-content:center;padding:0;background:var(--classic-ntp)
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] :is(.bg-page,#snowLayer,#garlandLayer){display:none!important;animation:none!important;will-change:auto!important}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .bg-motion{animation:none!important}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .wrap{
+  width:min(746px,calc(100vw - 56px));max-width:none;display:flex;flex-direction:column;align-items:center;
+  text-align:center;margin:0 auto;padding:clamp(58px,20vh,132px) 0 80px;animation:none
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] :is(.clock,.sub,.hint){display:none!important}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .logo{
+  font:600 clamp(54px,6.25vw,80px)/1.15 Arial,system-ui,sans-serif;letter-spacing:-.055em;margin:0 0 43px
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .logo .num{
+  animation:none;filter:none;background:none;color:var(--classic-focus);-webkit-text-fill-color:var(--classic-focus)
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .logo .word{color:var(--text);-webkit-text-stroke:0}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] #f{width:100%;position:relative}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] #f::before{display:none}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .classic-search-icon{
+  display:grid;place-items:center;position:absolute;top:0;left:15px;width:25px;height:48px;color:var(--classic-search-muted);z-index:1;pointer-events:none;
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .classic-search-icon svg{width:18px;height:18px}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] #q{
+  width:100%;height:48px;border-radius:999px;border:none;padding:0 20px 0 50px;text-align:left;
+  font:400 16px Arial,system-ui,sans-serif;background:var(--classic-search);color:var(--classic-search-text);
+  box-shadow:0 1px 6px #20212428;backdrop-filter:none;-webkit-backdrop-filter:none;outline:none;transform:none;transition:none
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] #q:focus{
+  background:var(--classic-search);color:var(--classic-search-text);box-shadow:0 1px 6px #20212436;transform:none
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] #q::placeholder{color:var(--classic-search-muted)}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick{
+  width:100%;max-width:672px;max-height:none;overflow:visible;display:flex;justify-content:center;
+  flex-wrap:wrap;gap:0;margin:21px 0 0;padding:0;
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip{
+  display:flex;flex:0 0 112px;width:112px;height:100px;min-width:0;gap:13px;
+  flex-direction:column;justify-content:flex-start;align-items:center;border-radius:8px;
+  background:transparent;border:0;box-shadow:none;padding:11px 8px 8px;color:var(--text);
+  font:400 13px/1.25 Arial,system-ui,sans-serif;transform:none
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip:hover{background:var(--classic-hover);color:var(--text);transform:none}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip .cdot{
+  width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:50%;font:500 18px Arial,system-ui,sans-serif;
+  color:var(--classic-tool);background:var(--classic-shortcut);box-shadow:none
+}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip-name{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip.add{opacity:1}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip.add svg{width:18px;height:18px;flex:none}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip-del{top:2px;right:3px}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick-actions{justify-content:center;margin-top:7px}
+html[data-appearance="chrome-classic"][data-classic-ntp="true"] .qa-btn{border:0;background:transparent;box-shadow:none;font-family:Arial,system-ui,sans-serif}
+html[data-appearance="chrome-classic"] .customize-btn{
+  right:16px;bottom:16px;border:0;border-radius:999px;height:32px;padding:0 15px;gap:8px;
+  color:var(--classic-action-text);background:var(--classic-action);box-shadow:0 2px 6px #0002;font:400 12px Arial,system-ui,sans-serif
+}
+html[data-appearance="chrome-classic"] .customize-panel{
+  background:var(--classic-menu-bg);border-color:var(--border);border-radius:12px;color:var(--text);font-family:Arial,system-ui,sans-serif
+}
+html[data-appearance="chrome-classic"] .customize-panel select:disabled{opacity:.45}
+@media(max-width:700px){
+  html[data-appearance="chrome-classic"] .chrome .tab-items .tab:not(.pinned){min-width:83px}
+  html[data-appearance="chrome-classic"] .chrome .navbar{padding:3px 6px 5px;gap:3px}
+  html[data-appearance="chrome-classic"] .chrome .navbtn{width:27px;height:29px}
+  html[data-appearance="chrome-classic"] .chrome .urlwrap{padding:0 5px 0 8px;gap:5px}
+  html[data-appearance="chrome-classic"] .chrome .urlicon.classic-internal span{display:none}
+  html[data-appearance="chrome-classic"][data-classic-ntp="true"] .wrap{width:calc(100vw - 40px);padding-top:clamp(35px,14vh,90px)}
+  html[data-appearance="chrome-classic"][data-classic-ntp="true"] .logo{margin-bottom:26px}
+  html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick .chip{flex-basis:100px;width:100px;height:92px}
+}
+@media(max-height:440px){
+  html[data-appearance="chrome-classic"][data-classic-ntp="true"] .wrap{padding-top:24px;padding-bottom:50px}
+  html[data-appearance="chrome-classic"][data-classic-ntp="true"] .logo{font-size:52px;margin-bottom:20px}
+  html[data-appearance="chrome-classic"][data-classic-ntp="true"] .quick{margin-top:12px}
+}
+/* Settings silhouette preview uses the same measured strip/toolbar/omnibox
+   tokens even when another appearance style is currently selected. */
+.style-grid{grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.style-preview[data-preview="chrome-classic"]{border-radius:7px;background:var(--classic-ntp)}
+.style-preview[data-preview="chrome-classic"] .mini-strip{height:18px;align-items:flex-end;gap:1px;padding:3px 4px 0;background:var(--classic-strip);border:none}
+.style-preview[data-preview="chrome-classic"] .mini-strip i{height:13px;width:27%;border:0;border-radius:5px 5px 0 0;background:transparent}
+.style-preview[data-preview="chrome-classic"] .mini-strip i:first-child{position:relative;background:var(--classic-toolbar);border:0}
+.style-preview[data-preview="chrome-classic"] .mini-strip i:first-child::after{content:"";position:absolute;right:-4px;bottom:0;width:4px;height:4px;background:radial-gradient(circle at 100% 0,transparent 3.5px,var(--classic-toolbar) 4px)}
+.style-preview[data-preview="chrome-classic"] .mini-strip b{color:var(--classic-tool);font:400 12px Arial,sans-serif;padding:0 3px 0 5px}
+.style-preview[data-preview="chrome-classic"] .mini-nav{height:18px;background:var(--classic-toolbar);border:none;padding:3px 5px;gap:3px}
+.style-preview[data-preview="chrome-classic"] .mini-nav i{width:5px;height:5px;border-radius:50%;background:var(--classic-tool);opacity:.75}
+.style-preview[data-preview="chrome-classic"] .mini-nav b{height:11px;background:var(--classic-omnibox);border:0;border-radius:999px}
+.style-preview[data-preview="chrome-classic"] .mini-content{background:var(--classic-ntp);gap:4px}
+.style-preview[data-preview="chrome-classic"] .mini-content>i{width:28px;height:5px;background:var(--classic-focus);border-radius:2px;opacity:.9}
+.style-preview[data-preview="chrome-classic"] .mini-content>b{height:8px;width:65%;background:var(--classic-search);border:0;border-radius:999px;box-shadow:0 1px 3px #0003}
+.style-preview[data-preview="chrome-classic"] .mini-content>span i{width:7px;height:7px;border-radius:50%;background:var(--classic-shortcut)}
+.classic-options{padding-top:12px;margin-top:8px;border-top:1px solid var(--border)}
+.classic-options .weight-toggle{flex-wrap:wrap}
+html[data-appearance="chrome-classic"][data-classic-palette="light"] body.settings-page,
+html[data-appearance="chrome-classic"][data-classic-palette="light"]:has(body.settings-page){color-scheme:light}
+html[data-appearance="chrome-classic"] body.settings-page .settings-shell{grid-template-columns:252px minmax(0,1fr);max-width:none}
+html[data-appearance="chrome-classic"] .settings-side{padding:14px 0 16px;gap:22px;border:0;background:var(--bg-0)}
+html[data-appearance="chrome-classic"] .settings-brand{padding:0 20px;gap:17px}
+html[data-appearance="chrome-classic"] .settings-brand img{width:28px;height:28px}
+html[data-appearance="chrome-classic"] .settings-brand strong{font:500 19px Arial,system-ui,sans-serif}
+html[data-appearance="chrome-classic"] .settings-nav{gap:0}
+html[data-appearance="chrome-classic"] .settings-nav button{
+  min-height:40px;padding:9px 20px;border:none;border-radius:0 999px 999px 0;gap:20px;color:var(--text);
+  font:500 14px Arial,system-ui,sans-serif
+}
+html[data-appearance="chrome-classic"] .settings-nav button.selected{background:var(--classic-selected);color:var(--text)}
+html[data-appearance="chrome-classic"][data-classic-palette="light"] .settings-nav button.selected{color:#0b57d0}
+html[data-appearance="chrome-classic"][data-classic-palette="dark"] .settings-nav button.selected,
+html[data-appearance="chrome-classic"][data-classic-palette="dark"] .settings-nav button.selected svg{color:#202124}
+html[data-appearance="chrome-classic"] .settings-page .page{padding:20px 28px 50px;font-family:Arial,system-ui,sans-serif;font-weight:400}
+html[data-appearance="chrome-classic"] .settings-heading{max-width:880px;margin:0 auto 18px}
+html[data-appearance="chrome-classic"] .settings-heading .lead{font:400 20px Arial,system-ui,sans-serif;letter-spacing:0}
+html[data-appearance="chrome-classic"] .settings-page .section{
+  max-width:880px;margin:0 auto 14px;padding:18px 20px;border-radius:8px;background:var(--bg-1);
+  border:1px solid var(--border);box-shadow:0 2px 8px #0002;
+}
+html[data-appearance="chrome-classic"] .settings-page .section h2{font:500 14px Arial,system-ui,sans-serif}
+html[data-appearance="chrome-classic"] :is(.settings-page .btn,.settings-page .weight-toggle,.settings-page .weight-toggle button){border-radius:6px;font-family:Arial,system-ui,sans-serif}
+html[data-appearance="chrome-classic"] .settings-page .row .option{font-weight:400}
+html[data-appearance="chrome-classic"] .settings-page .style-card{border-radius:6px;font-family:Arial,system-ui,sans-serif}
+@media(max-width:850px){
+  html[data-appearance="chrome-classic"] body.settings-page .settings-shell{grid-template-columns:195px minmax(0,1fr)}
+  html[data-appearance="chrome-classic"] .settings-page .page{padding:17px 16px 45px}
+}
+@media(max-width:700px){
+  html[data-appearance="chrome-classic"] body.settings-page .settings-shell{grid-template-columns:64px minmax(0,1fr)}
+  html[data-appearance="chrome-classic"] .settings-nav button{justify-content:center;padding:9px}
+  html[data-appearance="chrome-classic"] .settings-brand{justify-content:center;padding:0}
+  html[data-appearance="chrome-classic"] .settings-page .page{padding:12px 10px 35px}
+  html[data-appearance="chrome-classic"] .settings-page .section{padding:14px}
+  .style-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

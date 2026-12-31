@@ -53,8 +53,48 @@ function resolveInput(raw) {
 const browsing=window.createBrowsingChrome({
   active:()=>activeTab(),url:getTabUrl,isWeb:u=>!!window.BrowserSearch.web(u),
   settings:()=>currentSettings,resolve:resolveInput,safe:safeUrl,navigate,
-  closeMenus:()=>{closePopup();closeProfileMenu();}
+  closeMenus:()=>{closePopup();closeProfileMenu();closeClassicMenu();}
 });
+
+// Classic overflow opens the same authorized built-in actions as the toolbar.
+const classicMenuBtn=document.getElementById('classicMenuBtn'),classicMenu=document.getElementById('classicMenu');
+function closeClassicMenu(restoreFocus=false){
+  if(!classicMenu||classicMenu.hidden)return;
+  classicMenu.hidden=true;classicMenuBtn.setAttribute('aria-expanded','false');
+  if(restoreFocus)classicMenuBtn.focus({preventScroll:true});
+}
+function showClassicMenu(){
+  if(document.documentElement.dataset.appearance!=='chrome-classic')return;
+  closePopup();closeProfileMenu();browsing.dismiss();
+  classicMenu.hidden=false;classicMenuBtn.setAttribute('aria-expanded','true');
+  const r=classicMenuBtn.getBoundingClientRect();
+  classicMenu.style.top=Math.max(5,r.bottom+5)+'px';
+  classicMenu.style.right=Math.max(5,innerWidth-r.right)+'px';
+  classicMenu.querySelector('button').focus({preventScroll:true});
+}
+classicMenuBtn?.addEventListener('click',e=>{e.stopPropagation();if(classicMenu.hidden)showClassicMenu();else closeClassicMenu(true);});
+classicMenu?.addEventListener('click',e=>{
+  const item=e.target.closest('button');if(!item)return;
+  closeClassicMenu();
+  if(item.dataset.target)document.getElementById(item.dataset.target)?.click();
+  else if(item.dataset.action==='find')browsing.shortcut('find');
+});
+classicMenu?.addEventListener('keydown',e=>{
+  const items=[...classicMenu.querySelectorAll('button')],i=items.indexOf(document.activeElement);
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeClassicMenu(true);return;}
+  if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){
+    e.preventDefault();items[e.key==='Home'?0:e.key==='End'?items.length-1:(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length].focus({preventScroll:true});
+  }
+});
+document.addEventListener('pointerdown',e=>{if(!classicMenu?.hidden&&!classicMenu.contains(e.target)&&!classicMenuBtn.contains(e.target))closeClassicMenu();});
+window.addEventListener('resize',()=>closeClassicMenu());
+function paintAddressIcon(url){
+  const classic=document.documentElement.dataset.appearance==='chrome-classic';
+  const internal=isInternal(url),home=url===HOME;
+  urlicon.innerHTML=window.ICONS.get(classic&&home?'search':internal?'home':url.startsWith('https://')?'lock':'unlock');
+  urlicon.classList.toggle('classic-internal',classic&&internal&&!home);
+  if(classic&&internal&&!home){const mark=document.createElement('span');mark.textContent='100browser';urlicon.append(mark);}
+}
 
 function tabMeta(tab){return {pinned:tab.pinned,muted:tab.muted,title:tab.title};}
 function renderTabAudio(tab) {
@@ -81,7 +121,9 @@ function renderTabIcon(tab) {
 }
 function updateTabLabel(tab,title) {
   if(typeof title==='string'&&title.trim())tab.title=title.slice(0,512);
-  tab.tabEl.querySelector('.tab-title').textContent=tab.title;
+  const classic=document.documentElement.dataset.appearance==='chrome-classic';
+  const label=classic&&isInternal(getTabUrl(tab)) ? tab.title.replace(/ [—–-] 100 Browser$/i,'') : tab.title;
+  tab.tabEl.querySelector('.tab-title').textContent=label;
   tab.tabEl.title=tab.title+(tab.pinned?' · '+window.I18N.t('tabs.pinned'):'');
   tab.tabEl.setAttribute('aria-label',tab.title);
 }
@@ -261,7 +303,7 @@ tabPopup.addEventListener('keydown',e=>{
 function updateChromeIfActive(tab, url) {
   if (tab.id !== activeId) return;
   if(document.activeElement!==urlbar||!urlbar.dataset.editing)urlbar.value = isInternal(url) ? '' : url;
-  urlicon.innerHTML = window.ICONS.get(isInternal(url)?'home':url.startsWith('https://')?'lock':'unlock');
+  paintAddressIcon(url);
   updateNavButtons(tab);
   refreshStar(url);refreshShield(url);refreshSiteDark(url);browsing.refreshZoom();
 }
@@ -279,6 +321,7 @@ function updateNavButtons(tab) {
 }
 
 function switchTab(id) {
+  closeClassicMenu();
   const changed=activeId!==id;
   activeId = id;
   for (const t of tabs) {
@@ -294,7 +337,7 @@ function switchTab(id) {
     const url=getTabUrl(tab);
     delete urlbar.dataset.editing;
     urlbar.value=isInternal(url)?'':url;
-    urlicon.innerHTML=window.ICONS.get(isInternal(url)?'home':url.startsWith('https://')?'lock':'unlock');
+    paintAddressIcon(url);
     updateNavButtons(tab);refreshStar(url);refreshShield(url);refreshSiteDark(url);
     if(changed)browsing.onSwitch();else browsing.refreshZoom();
     try{reloadBtn.classList.toggle('spinning',tab.webview.isLoading());}catch{reloadBtn.classList.remove('spinning');}
@@ -430,7 +473,7 @@ if (window.kbrowser.onBookmarksChanged) {
   });
 }
 
-newTabBtn.addEventListener('click', () => createTab());
+newTabBtn.addEventListener('click', () => {createTab();if(document.documentElement.dataset.appearance==='chrome-classic')urlbar.focus();});
 
 // --- Управление окном ---
 document.getElementById('winMin').addEventListener('click', () => window.kbrowser.minimize());
@@ -557,7 +600,7 @@ window.addEventListener('keydown',e=>{
   if(action){e.preventDefault();runTabCommand({action,param});}
 });
 
-window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented){if(browsing.escape()){e.preventDefault();return;}closePopup();closeProfileMenu();if(document.activeElement===urlbar){delete urlbar.dataset.editing;urlbar.value=isInternal(activeUrl())?'':activeUrl();urlbar.blur();}}});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented){if(browsing.escape()){e.preventDefault();return;}closePopup();closeProfileMenu();closeClassicMenu();if(document.activeElement===urlbar){delete urlbar.dataset.editing;urlbar.value=isInternal(activeUrl())?'':activeUrl();urlbar.blur();}}});
 
 // --- window.open()/target=_blank/редиректы: главный процесс просит открыть новую вкладку ---
 if (window.kbrowser.onOpenNewTab) {
@@ -646,6 +689,9 @@ function applySettingsToUI(settings) {
   if (window.applyTheme) window.applyTheme(settings.theme || 'mono');
   if (window.applyFontWeight) window.applyFontWeight(settings.fontWeight || 'bold');
   if (window.applyVisuals) window.applyVisuals(settings);
+  if(document.documentElement.dataset.appearance!=='chrome-classic')closeClassicMenu();
+  for(const tab of tabs)updateTabLabel(tab,tab.title);
+  if(activeTab())paintAddressIcon(activeUrl());
   // Guest page zoom and browser UI zoom are applied independently in main.
   browsing.settingsChanged();
 }

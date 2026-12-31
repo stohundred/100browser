@@ -4,7 +4,7 @@ A customizable web browser for Linux, powered by Electron and Chromium. Make the
 
 ## Features
 
-- Four distinct browser layouts: Glass, Minimal, Retro, and Winter.
+- Five distinct browser layouts: Glass, Minimal, Retro, Winter, and Chrome Classic, with a familiar Chromium-inspired toolbar and optional classic new tab.
 - 30 color palettes, 12 animated background styles, original vector artwork, seasonal decorations, and customizable new-tab shortcuts.
 - Independent profiles, pinned and muted tabs, recently closed tabs (`Ctrl+Shift+T`), bookmarks, history, and session restoration.
 - Built-in Ghostery ad blocking with EasyList and EasyPrivacy, optional filter updates, per-site controls, and additional YouTube ad filtering.
@@ -55,7 +55,7 @@ Launch `$HOME/.local/opt/100browser/100-browser`. The packaged directory include
 
 ## Release notes
 
-[1.4.0](RELEASE-1.4.md) · [1.3.0](RELEASE-1.3.md) · [1.2.0](RELEASE-1.2.md) · [1.1.0](RELEASE-1.1.md)
+[1.5.0](RELEASE-1.5.md) · [1.4.0](RELEASE-1.4.md) · [1.3.0](RELEASE-1.3.md) · [1.2.0](RELEASE-1.2.md) · [1.1.0](RELEASE-1.1.md)
 
 ## License and limitations
 

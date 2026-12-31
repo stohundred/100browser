@@ -25,6 +25,8 @@ function defaultProfileData() {
       customUrl: '',
       theme: 'mono',
       appearanceStyle: 'glass',
+      classicPalette: 'auto', // auto | light | dark | theme; never replaces the saved palette
+      classicNewtab: true,   // temporary default-like new tab only while Classic is active
       customTheme: {bg0:'#0b0d14',bg1:'#151925',text:'#f2f4ff',muted:'#9da4b9',accent:'#83a6ff',accent2:'#bda3ff'},
       snowfall: false,
       garland: false,

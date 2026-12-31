@@ -287,6 +287,15 @@
     document.documentElement.style.setProperty('--ui-weight', w);
   }
 
+  const APPEARANCE_STYLES=['glass','minimal','retro','winter','chrome-classic'];
+  const classicSystemColor=matchMedia('(prefers-color-scheme: dark)');
+  function setClassicPalette(requested){
+    const root=document.documentElement;
+    const mode=['auto','light','dark','theme'].includes(requested)?requested:'auto';
+    root.dataset.classicPaletteMode=mode;
+    root.dataset.classicPalette=mode==='auto'?(classicSystemColor.matches?'dark':'light'):mode;
+  }
+  classicSystemColor.addEventListener('change',()=>{if(document.documentElement.dataset.classicPaletteMode==='auto')setClassicPalette('auto');});
   // Визуальные настройки, общие для всех страниц: радиус скруглений и живой фон.
   function applyVisuals(s) {
     s = s || {};
@@ -298,10 +307,15 @@
     const VALID_BG = window.BackgroundScenes?.ids || ['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
     const bg = VALID_BG.includes(s.bgStyle) ? s.bgStyle : 'aurora';
     root.dataset.bg = bg;
-    window.BackgroundScenes?.apply(bg);
+    // A default Classic home never instantiates animated wallpaper geometry.
+    // Keep data-bg and persisted settings, so opting out restores the scene.
+    const plainClassic=s.appearanceStyle==='chrome-classic'&&s.classicNewtab!==false&&!!document.getElementById('quickBackground');
+    window.BackgroundScenes?.apply(plainClassic?'solid':bg);
     root.classList.toggle('no-aurora',s.animatedBg===false);
     root.classList.toggle('reduce-motion',s.reduceMotion===true);
-    root.dataset.appearance=['glass','minimal','retro','winter'].includes(s.appearanceStyle)?s.appearanceStyle:'glass';
+    root.dataset.appearance=APPEARANCE_STYLES.includes(s.appearanceStyle)?s.appearanceStyle:'glass';
+    setClassicPalette(s.classicPalette);
+    root.dataset.classicNtp=String(s.classicNewtab!==false);
     root.dataset.newtabLayout=['centered','compact','left'].includes(s.newtabLayout)?s.newtabLayout:'centered';
     root.dataset.quickLinkStyle=s.quickLinkStyle==='tiles'?'tiles':'pills';
     root.dataset.snow=String(s.snowfall===true);
@@ -317,7 +331,7 @@
 
   window.THEMES = THEMES;
   window.BACKGROUNDS=window.BackgroundScenes?.ids || ['aurora','mesh','grid','particles','waves','solid','winter','starfield','liquid','dawn','dots','ribbons'];
-  window.APPEARANCE_STYLES=['glass','minimal','retro','winter'];
+  window.APPEARANCE_STYLES=APPEARANCE_STYLES;
   window.applyTheme = applyTheme;
   window.applyFontWeight = applyFontWeight;
   window.applyVisuals = applyVisuals;

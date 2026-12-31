@@ -9,7 +9,8 @@ const number = (min,max) => v => typeof v === 'number' && Number.isFinite(v) && 
 const boolean = v => typeof v === 'boolean';
 const url = v => typeof v === 'string' && (v === '' || !!webUrl(v) || !!webUrl('https://' + v)) && v.length <= 8192;
 const rules = {
-  startupMode:oneOf(['home','restore','custom']), customUrl:url, theme:v=>themes.has(v),appearanceStyle:oneOf(['glass','minimal','retro','winter']),
+  startupMode:oneOf(['home','restore','custom']), customUrl:url, theme:v=>themes.has(v),appearanceStyle:oneOf(['glass','minimal','retro','winter','chrome-classic']),
+  classicPalette:oneOf(['auto','light','dark','theme']),classicNewtab:boolean,
   customTheme:v=>v&&typeof v==='object'&&!Array.isArray(v)&&['bg0','bg1','text','muted','accent','accent2'].every(k=>typeof v[k]==='string'&&/^#[0-9a-fA-F]{6}$/.test(v[k]))&&Object.keys(v).length===6,
   snowfall:boolean,garland:boolean, fontWeight:oneOf(['bold','normal']),
   searchEngine:oneOf([...Object.keys(browserSearch.ENGINES),'custom']), customSearchUrl:v=>v===''||!!browserSearch.template(v), uiScale:number(.7,1.5),

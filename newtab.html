@@ -239,6 +239,7 @@
 
 </style>
 <link rel="stylesheet" href="newtab-layout.css">
+<link rel="stylesheet" href="chrome-classic.css">
 </head>
 <body>
   <div id="snowLayer" aria-hidden="true"></div><div id="garlandLayer" aria-hidden="true"></div>
@@ -246,6 +247,8 @@
   <div class="customize-panel" id="customizePanel" hidden>
     <header><strong data-i18n="newtab.customize"></strong><button id="closeCustomize" class="customize-close" type="button" data-icon="close"></button></header>
     <label><span data-i18n="settings.visualStyle"></span><select id="quickStyle"></select></label>
+    <label id="quickClassicPaletteRow" hidden><span data-i18n="classic.palette"></span><select id="quickClassicPalette"></select></label>
+    <label id="quickClassicNewtabRow" class="customize-toggle" hidden><span data-i18n="classic.newtab"></span><input id="quickClassicNewtab" type="checkbox"></label>
     <label><span data-i18n="settings.bgStyle"></span><select id="quickBackground"></select></label>
     <label><span data-i18n="settings.newtabLayout"></span><select id="quickLayout"></select></label>
     <label><span data-i18n="settings.quickLinkStyle"></span><select id="quickLinkStyle"></select></label>
@@ -258,6 +261,7 @@
     <div class="logo"><span class="num">100</span><span class="word">browser</span></div>
     <div class="sub" id="engineLabel">поиск через google</div>
     <form id="f">
+      <span class="classic-search-icon" data-icon="search" aria-hidden="true"></span>
       <input id="q" autofocus placeholder="Поиск или адрес сайта" data-i18n-ph="newtab.placeholder" />
     </form>
     <div class="quick" id="quick"></div>

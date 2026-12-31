@@ -56,6 +56,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
   const DEFAULT_CUSTOM={bg0:'#0b0d14',bg1:'#151925',text:'#f2f4ff',muted:'#9da4b9',accent:'#83a6ff',accent2:'#bda3ff'};
   function renderStyleGrid(active='glass') {
     styleGrid.replaceChildren();
+    document.getElementById('classicOptions').hidden=active!=='chrome-classic';
     for(const id of window.APPEARANCE_STYLES){
       const card=document.createElement('button');card.className='style-card'+(id===active?' selected':'');card.type='button';
       card.dataset.appearanceChoice=id;card.setAttribute('aria-pressed',String(id===active));
@@ -68,7 +69,7 @@ const radios = document.querySelectorAll('input[name="startup"]');
   }
   function renderChoices(settings){
     for(const group of document.querySelectorAll('[data-choice]')){
-      const selected=settings[group.dataset.choice]|| (group.dataset.choice==='websiteThemeMode'?'default':group.dataset.choice==='newtabLayout'?'centered':'pills');
+      const selected=settings[group.dataset.choice]|| (group.dataset.choice==='websiteThemeMode'?'default':group.dataset.choice==='newtabLayout'?'centered':group.dataset.choice==='classicPalette'?'auto':'pills');
       group.querySelectorAll('[data-value]').forEach(btn=>{const active=btn.dataset.value===selected;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',String(active));});
     }
   }

@@ -10,9 +10,10 @@ const DEFAULT_LINKS = [
       theme: 'mono', fontWeight: 'bold', searchEngine: 'google', customSearchUrl: '', language: 'ru',
       quickLinks: DEFAULT_LINKS.slice(), userName: '',
       showClock: true, clock24h: true, showGreeting: true, showQuickLinks: true,
-      bgStyle: 'aurora', animatedBg: true, appearanceStyle:'glass',newtabLayout:'centered',quickLinkStyle:'pills',garland:false,snowfall:false,reduceMotion:false
+      bgStyle: 'aurora', animatedBg: true, appearanceStyle:'glass',classicPalette:'auto',classicNewtab:true,newtabLayout:'centered',quickLinkStyle:'pills',garland:false,snowfall:false,reduceMotion:false
     };
     let editing = false;
+    const classicNtp=()=>settings.appearanceStyle==='chrome-classic'&&settings.classicNewtab!==false;
 
     const clockEl = document.getElementById('clock');
     const quickEl = document.getElementById('quick');
@@ -45,7 +46,7 @@ const DEFAULT_LINKS = [
 
     function renderClockShell() {
       stopTypewriter();
-      if (!settings.showClock && !settings.showGreeting) { clockEl.style.display = 'none'; clockEl.innerHTML = ''; return; }
+      if (classicNtp() || !settings.showClock && !settings.showGreeting) { clockEl.style.display = 'none'; clockEl.innerHTML = ''; return; }
       clockEl.style.display = '';
       const parts = [];
       if (settings.showClock) parts.push(`<b id="timePart">${timeStr()}</b>`);
@@ -123,10 +124,10 @@ const DEFAULT_LINKS = [
         });
         quickEl.appendChild(a);
       });
-      if (editing) {
+      if (editing || classicNtp()) {
         const add = document.createElement('button');
         add.className = 'chip add';
-        add.innerHTML = `${window.ICONS.get('plus')}<span data-i18n="newtab.add">Добавить</span>`;
+        add.innerHTML = classicNtp() ? `<span class="cdot">${window.ICONS.get('plus')}</span><span class="chip-name" data-i18n="classic.addShortcut">Добавить</span>` : `${window.ICONS.get('plus')}<span data-i18n="newtab.add">Добавить</span>`;
         add.addEventListener('click', () => openLinkModal(-1));
         window.I18N.apply(add);
         quickEl.appendChild(add);
@@ -194,6 +195,12 @@ const DEFAULT_LINKS = [
     };
     function renderCustomize(){
       setupSelect(document.getElementById('quickStyle'),window.APPEARANCE_STYLES,'style.',settings.appearanceStyle);
+      const classic=settings.appearanceStyle==='chrome-classic',override=classicNtp();
+      document.getElementById('quickClassicPaletteRow').hidden=!classic;
+      document.getElementById('quickClassicNewtabRow').hidden=!classic;
+      setupSelect(document.getElementById('quickClassicPalette'),['auto','light','dark','theme'],'classic.',settings.classicPalette||'auto');
+      document.getElementById('quickClassicNewtab').checked=settings.classicNewtab!==false;
+      for(const id of ['quickBackground','quickLayout','quickLinkStyle','quickSnow','quickGarland','quickMotion'])document.getElementById(id).disabled=override;
       setupSelect(document.getElementById('quickBackground'),window.BACKGROUNDS,'settings.bg.',settings.bgStyle);
       setupSelect(document.getElementById('quickLayout'),['centered','compact','left'],'layout.',settings.newtabLayout);
       setupSelect(document.getElementById('quickLinkStyle'),['pills','tiles'],'linkStyle.',settings.quickLinkStyle);
@@ -201,7 +208,7 @@ const DEFAULT_LINKS = [
       document.getElementById('quickGarland').checked=!!settings.garland;
       document.getElementById('quickMotion').checked=settings.animatedBg!==false;
     }
-    const connections={quickStyle:'appearanceStyle',quickBackground:'bgStyle',quickLayout:'newtabLayout',quickLinkStyle:'quickLinkStyle',quickSnow:'snowfall',quickGarland:'garland',quickMotion:'animatedBg'};
+    const connections={quickStyle:'appearanceStyle',quickClassicPalette:'classicPalette',quickClassicNewtab:'classicNewtab',quickBackground:'bgStyle',quickLayout:'newtabLayout',quickLinkStyle:'quickLinkStyle',quickSnow:'snowfall',quickGarland:'garland',quickMotion:'animatedBg'};
     for(const [id,key] of Object.entries(connections)){
       document.getElementById(id).addEventListener('change',e=>{
         const value=e.target.type==='checkbox'?e.target.checked:e.target.value;
@@ -234,9 +241,9 @@ const DEFAULT_LINKS = [
       document.getElementById('engineLabel').textContent=selected==='custom'
         ? window.I18N.t('newtab.engine.custom')+' · '+window.BrowserSearch.name(settings)
         : window.I18N.t('newtab.engine.'+selected);
-      const clockChanged=['showClock','clock24h','showGreeting','userName','language','reduceMotion'].some(key=>previous[key]!==settings[key]);
+      const clockChanged=['showClock','clock24h','showGreeting','userName','language','reduceMotion','appearanceStyle','classicNewtab'].some(key=>previous[key]!==settings[key]);
       if(clockChanged||!clockEl.querySelector('#timePart')&&settings.showClock)renderClockShell();
-      if(previous.quickLinks!==settings.quickLinks||previous.showQuickLinks!==settings.showQuickLinks||previous.language!==settings.language||!quickEl.children.length)renderLinks();
+      if(previous.quickLinks!==settings.quickLinks||previous.showQuickLinks!==settings.showQuickLinks||previous.language!==settings.language||previous.appearanceStyle!==settings.appearanceStyle||previous.classicNewtab!==settings.classicNewtab||!quickEl.children.length)renderLinks();
       if(!panel.hidden)renderCustomize();
     }
 
